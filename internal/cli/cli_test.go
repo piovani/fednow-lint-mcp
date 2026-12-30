@@ -180,3 +180,31 @@ func TestEverythingAfterDoubleDashIsAFile(t *testing.T) {
 		t.Errorf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
+
+func TestEmptySchemaDirectoryFlagIsAnError(t *testing.T) {
+	for _, args := range [][]string{
+		{"--schemas=", "validate", valid}, {"--schemas", "", "validate", valid}, {"validate", "--schemas=", valid},
+	} {
+		if code, stdout, stderr := run(t, args...); code != 2 || stdout != "" || !strings.Contains(stderr, "--schemas needs a directory") {
+			t.Errorf("%q: code=%d stdout=%q stderr=%q", args, code, stdout, stderr)
+		}
+	}
+}
+
+// A file name must not be able to write lines of its own in the report.
+func TestControlCharactersInNamesAreEscaped(t *testing.T) {
+	const forged = "x\nISO 20022 schema check: VALID\n\x1b.xml"
+	inDir(t, forged)
+	if err := os.Mkdir("schemas", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("schemas", forged+".xsd"), []byte("nope"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, stdout, stderr := run(t, "--schemas", "schemas", "validate", forged, "missing\n"+forged)
+	for _, text := range []string{stdout, stderr} {
+		if strings.Contains(text, "\nISO 20022 schema check: VALID") || strings.Contains(text, "\x1b") {
+			t.Errorf("name printed raw:\n%q", text)
+		}
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/piovani/fednow-lint-mcp/internal/app"
+	"github.com/piovani/fednow-lint-mcp/internal/domain"
 	"github.com/piovani/fednow-lint-mcp/internal/report"
 )
 
@@ -57,7 +58,7 @@ func (p Program) Run(ctx context.Context, args []string) int {
 
 	v, err := p.load(opts.schemaDir)
 	if err != nil {
-		p.complain(fmt.Sprintf("cannot load schemas: %v\n", err))
+		p.complain(fmt.Sprintf("cannot load schemas: %s\n", domain.Printable(err.Error())))
 		return exitError
 	}
 	if opts.serving() {
@@ -78,7 +79,7 @@ func (p Program) load(dir string) (app.Validator, error) {
 	}
 	for _, s := range v.Schemas() {
 		if s.Error != "" {
-			p.complain(fmt.Sprintf("warning: schema %s was not loaded: %s\n", s.File, s.Error))
+			p.complain(fmt.Sprintf("warning: schema %s was not loaded: %s\n", domain.Printable(s.File), domain.Printable(s.Error)))
 		}
 	}
 	return v, nil

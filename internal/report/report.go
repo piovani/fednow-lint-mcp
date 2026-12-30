@@ -42,9 +42,9 @@ func SchemaList(schemas []domain.SchemaInfo) string {
 
 func schemaLine(s domain.SchemaInfo) string {
 	if s.Error != "" {
-		return fmt.Sprintf("- %s was REJECTED: %s\n", s.File, s.Error)
+		return fmt.Sprintf("- %s was REJECTED: %s\n", domain.Printable(s.File), domain.Printable(s.Error))
 	}
-	return fmt.Sprintf("- %s (%s, %s, updated %s)\n", s.MessageType, s.Source, s.File, s.UpdatedAt)
+	return fmt.Sprintf("- %s (%s, %s, updated %s)\n", s.MessageType, s.Source, domain.Printable(s.File), s.UpdatedAt)
 }
 
 // writeSummary writes the verdict and what was checked.
