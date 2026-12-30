@@ -3,8 +3,19 @@
 **Goal:** A local MCP server that lets a bank developer, using any MCP-capable AI, check FedNow integration
 messages against ISO 20022 XSD schemas before sending them.
 
-**Architecture:** `xmltree` (safe parsing) → `xsd` (generic schema engine) → `validator` (facade) → `mcpserver`
-and `cmd`. The official schemas are built in; an optional user directory adds or replaces them.
+**Architecture:** clean architecture, with dependencies pointing inwards.
+
+| Layer | Packages |
+|---|---|
+| Domain | `domain` |
+| Use case | `app` |
+| Libraries | `xmltree` (safe parsing), `xsd` (generic schema engine) |
+| Adapters | `cli`, `mcpserver`, `report` (input and output); `schemasource`, `bundled`, `messagefile` (data) |
+| Wiring | `validator`, `cmd/fednow-lint-mcp` |
+
+The domain types carry `json` and `jsonschema` tags: they are the published output of the tools, and separate
+transfer objects would only duplicate them. The official schemas are built in; an optional user directory adds
+or replaces them.
 
 **Tech Stack:** Go 1.26+, `github.com/modelcontextprotocol/go-sdk` v1.9.1, stdio transport, `xmllint` as test oracle.
 
@@ -25,7 +36,8 @@ and `cmd`. The official schemas are built in; an optional user directory adds or
 - XSD construct the engine does not support → load fails loudly, never silently passes.
 
 ## Interfaces
-- `internal/validator/types.go`: `Validator`, `Result`, `Issue`, `SchemaInfo`, codes, `Notice`.
+- `internal/domain`: `Result`, `Issue`, `SchemaInfo`, codes, `Notice`; `internal/app`: `Validator`.
+  `internal/validator` re-exports them.
 - `xmltree.Parse(data []byte) (*xmltree.Node, error)`;
   `type Node struct { Name xml.Name; Attr []xml.Attr; Children []*Node; Text string; Line int }`.
   `const MaxBytes = 2 << 20`, `const MaxDepth = 64`.

@@ -170,9 +170,14 @@ func (r *run) matcher(m *model) *matcher {
 		x = &matcher{m: m, mark: make([]int, len(m.states))}
 		r.matchers[m] = x
 	}
+	x.reset()
+	return x
+}
+
+// reset forgets the live states, ready for the next position.
+func (x *matcher) reset() {
 	x.gen++
 	x.live, x.accepting = x.live[:0], false
-	return x
 }
 
 type matched struct {
@@ -183,35 +188,36 @@ type matched struct {
 // content matches the children first and descends afterwards, because a model
 // that contains itself shares one matcher.
 func (r *run) content(f *frame, m *model) {
-	n := f.node
+	r.rejectText(f, m)
+	r.descend(f, r.matchChildren(f, m))
+}
+
+func (r *run) rejectText(f *frame, m *model) {
+	text := f.node.Text
 	empty := len(m.byName) == 0 && m.wildcard == nil
-	if empty && n.Text != "" || strings.TrimFunc(n.Text, isSpace) != "" {
+	if empty && text != "" || strings.TrimFunc(text, isSpace) != "" {
 		r.add(CodeUnexpectedText, f, "", "text is not allowed in this element")
 	}
+}
+
+// matchChildren checks the order and number of the children against the model
+// and returns those that have a declaration to be validated with.
+func (r *run) matchChildren(f *frame, m *model) []matched {
 	x := r.matcher(m)
 	x.add(m.start)
-	found := make([]matched, 0, len(n.Children))
+	found := make([]matched, 0, len(f.node.Children))
 	failed := false
-	var prev []int
-	for _, c := range n.Children {
+	var previous []int
+	for _, c := range f.node.Children {
 		if !failed {
-			prev = append(prev[:0], x.live...)
+			previous = append(previous[:0], x.live...)
 			accepting := x.accepting
-			x.gen++
-			x.live, x.accepting = x.live[:0], false
-			var hit *leaf
-			for _, s := range prev {
-				if st := &m.states[s]; st.leaf.matches(c, r.s.namespace) {
-					hit = st.leaf
-					x.add(st.next)
-				}
-			}
-			if hit != nil {
+			if hit := r.step(x, previous, c); hit != nil {
 				found = append(found, matched{c, hit})
 				continue
 			}
 			failed = true
-			x.live, x.accepting = append(x.live[:0], prev...), accepting
+			x.live, x.accepting = append(x.live[:0], previous...), accepting
 			r.unexpected(&frame{f, c}, x)
 		}
 		// After a mismatch, still check children that are declared here.
@@ -222,15 +228,33 @@ func (r *run) content(f *frame, m *model) {
 	if !failed && !x.accepting {
 		r.add(CodeMissingElement, f, "", "missing required element; expected "+x.expected(r.s.namespace))
 	}
-	for _, p := range found {
+	return found
+}
+
+// step advances the matcher past one child and returns the leaf that took it,
+// or nil when the child is not allowed at this point.
+func (r *run) step(x *matcher, from []int, child *xmltree.Node) *leaf {
+	x.reset()
+	var hit *leaf
+	for _, s := range from {
+		if st := &x.m.states[s]; st.leaf.matches(child, r.s.namespace) {
+			hit = st.leaf
+			x.add(st.next)
+		}
+	}
+	return hit
+}
+
+func (r *run) descend(f *frame, children []matched) {
+	for _, c := range children {
 		if r.full() {
 			return
 		}
-		child := &frame{f, p.node}
+		child := &frame{f, c.node}
 		switch {
-		case !p.leaf.wildcard:
-			r.element(child, p.leaf.typ)
-		case !p.leaf.skip:
+		case !c.leaf.wildcard:
+			r.element(child, c.leaf.typ)
+		case !c.leaf.skip:
 			r.lax(child)
 		}
 	}

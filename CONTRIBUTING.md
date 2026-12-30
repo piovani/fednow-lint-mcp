@@ -22,3 +22,5 @@ for this version; please open an issue to discuss before working on them.
 
 See [AGENTS.md](AGENTS.md) for the code map and project rules. Contributions are accepted under the
 [Apache-2.0 license](LICENSE).
+
+After adding or updating a dependency, run `scripts/third-party-licenses.sh` and commit the result.
