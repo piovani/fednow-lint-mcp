@@ -19,6 +19,12 @@
       <xs:element name="MsgId" type="Max35Text"/>
       <xs:element name="CreDtTm" type="xs:dateTime"/>
       <xs:element name="NbOfTxs" type="TxCount"/>
+      <xs:element name="SttlmInf" type="SettlementInstruction" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SettlementInstruction">
+    <xs:sequence>
+      <xs:element name="SttlmMtd" type="Max35Text"/>
     </xs:sequence>
   </xs:complexType>
   <xs:complexType name="ReturnTransaction">

@@ -97,7 +97,7 @@ func (r *Result) AddMessage(schema SchemaInfo) {
 
 // WarnRejected records a schema file that was not applied.
 func (r *Result) WarnRejected(schema SchemaInfo) {
-	r.SchemaWarnings = append(r.SchemaWarnings, schema.File+" was NOT applied: "+schema.Error)
+	r.SchemaWarnings = append(r.SchemaWarnings, Printable(schema.File)+" was NOT applied: "+Printable(schema.Error))
 }
 
 // Shorten cuts a name taken from the input, so that a result stays small.

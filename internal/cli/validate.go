@@ -71,9 +71,9 @@ func (p Program) writeText(reports []fileReport) error {
 	for _, r := range reports {
 		var err error
 		if r.Result == nil {
-			_, err = fmt.Fprintf(p.Stderr, "error: %s\n", r.Error)
+			_, err = fmt.Fprintf(p.Stderr, "error: %s\n", domain.Printable(r.Error))
 		} else {
-			_, err = fmt.Fprintf(p.Stdout, "%s\n%s\n\n", r.File, report.Result(*r.Result))
+			_, err = fmt.Fprintf(p.Stdout, "%s\n%s\n\n", domain.Printable(r.File), report.Result(*r.Result))
 		}
 		if err != nil {
 			return err

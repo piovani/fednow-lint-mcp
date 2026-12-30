@@ -40,10 +40,10 @@ func parse(args []string, schemaDir string) (options, error) {
 		}
 		if len(flags) > 0 && flags[len(flags)-1] == "--" {
 			opts.words = append(opts.words, fs.Args()...)
-			return opts, opts.conflict()
+			return opts, opts.check(fs)
 		}
 		if fs.NArg() == 0 {
-			return opts, opts.conflict()
+			return opts, opts.check(fs)
 		}
 		opts.words = append(opts.words, fs.Arg(0))
 		args = fs.Args()[1:]
@@ -64,8 +64,13 @@ func notFiles(flags []string) error {
 	return nil
 }
 
-// conflict keeps a command from succeeding without running.
-func (o options) conflict() error {
+// check keeps a command from succeeding without doing what was asked.
+func (o options) check(fs *flag.FlagSet) error {
+	emptyDir := false
+	fs.Visit(func(f *flag.Flag) { emptyDir = emptyDir || (f.Name == "schemas" && f.Value.String() == "") })
+	if emptyDir {
+		return errors.New("--schemas needs a directory")
+	}
 	if len(o.words) > 0 && (o.help || o.version) {
 		return errors.New("--help and --version cannot be combined with a command")
 	}

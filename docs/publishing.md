@@ -34,8 +34,8 @@ Sources: [MCP FAQ](https://glama.ai/mcp/faq),
 1. Sign in at <https://glama.ai> with GitHub.
 2. Open <https://glama.ai/mcp/servers> and click **Add MCP Server**. Give the GitHub repository URL
    `https://github.com/piovani/fednow-lint-mcp`, a name and a short description, for example:
-   "Validate ISO 20022 messages (pacs.008, pacs.002, pacs.004, head.001) for FedNow integrations against your own
-   XSD schemas, locally. Schema checks only; no FedNow rules."
+   "Validate ISO 20022 messages (pacs.008, pacs.002, pacs.004, head.001) for FedNow integrations against the official
+   XSD schemas, which are built in, locally. Schema checks only; no FedNow rules."
 3. Claim the server. The repository belongs to a user account, so signing in with that account should be enough.
    `glama.json` already names `piovani` as maintainer (the FAQ requires it for organization repositories).
 4. Open `https://glama.ai/mcp/servers/piovani/fednow-lint-mcp/admin/dockerfile` and configure the build spec:

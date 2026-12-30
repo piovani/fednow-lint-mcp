@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.10">
   <PmtRtr>
-    <GrpHdr><MsgId>TEST-MSG-0004</MsgId><CreDtTm>2026-01-16T09:00:00Z</CreDtTm><NbOfTxs>1</NbOfTxs></GrpHdr>
+    <GrpHdr><MsgId>TEST-MSG-0004</MsgId><CreDtTm>2026-01-16T09:00:00Z</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>CLRG</SttlmMtd></SttlmInf></GrpHdr>
     <TxInf>
       <RtrId>TEST-RTR-1</RtrId>
       <OrgnlEndToEndId>TEST-E2E-1</OrgnlEndToEndId>

@@ -14,3 +14,4 @@ First version.
 - `--help` and `--version` cannot be combined with `validate`, and a file name cannot act as a flag.
 - A FIFO or other special file in the schema directory is rejected instead of blocking.
 - An MCP message over 16 MiB gets an error and the server keeps running.
+- An empty `--schemas` is an error, and control characters in file names are escaped in reports.
