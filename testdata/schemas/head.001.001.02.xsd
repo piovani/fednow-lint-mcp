@@ -1,0 +1,66 @@
+<!-- Simplified synthetic test schema for head.001.001.02, written for this repository.
+     This is NOT the official ISO 20022 schema. Do not use it outside tests. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:iso:std:iso:20022:tech:xsd:head.001.001.02"
+           targetNamespace="urn:iso:std:iso:20022:tech:xsd:head.001.001.02" elementFormDefault="qualified">
+  <xs:element name="AppHdr" type="Header"/>
+  <xs:complexType name="Header">
+    <xs:sequence>
+      <xs:element name="Fr" type="PartyChoice"/>
+      <xs:element name="To" type="PartyChoice"/>
+      <xs:element name="BizMsgIdr" type="Max35Text"/>
+      <xs:element name="MsgDefIdr" type="Max35Text"/>
+      <xs:element name="BizSvc" type="Max35Text" minOccurs="0"/>
+      <xs:element name="CreDt" type="xs:dateTime"/>
+      <xs:element name="PssblDplct" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="Sgntr" type="AnyContent" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PartyChoice">
+    <xs:choice>
+      <xs:element name="FIId" type="Agent"/>
+      <xs:element name="OrgId" type="Organisation"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="Organisation">
+    <xs:sequence>
+      <xs:element name="Nm" type="Max140Text"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Agent">
+    <xs:sequence>
+      <xs:element name="FinInstnId" type="FinInstn"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="FinInstn">
+    <xs:sequence>
+      <xs:element name="ClrSysMmbId" type="ClearingMember"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ClearingMember">
+    <xs:sequence>
+      <xs:element name="MmbId" type="RoutingNumber"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="RoutingNumber">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{9}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Max35Text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="35"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Max140Text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="140"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="AnyContent">
+    <xs:sequence>
+      <xs:any processContents="lax"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

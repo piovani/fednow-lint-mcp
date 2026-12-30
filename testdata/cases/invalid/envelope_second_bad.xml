@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Envelope xmlns="urn:example:envelope">
+<AppHdr xmlns="urn:iso:std:iso:20022:tech:xsd:head.001.001.02">
+  <Fr><FIId><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></FIId></Fr>
+  <To><OrgId><Nm>Test Receiver</Nm></OrgId></To>
+  <BizMsgIdr>TEST-BIZ-0001</BizMsgIdr>
+  <MsgDefIdr>pacs.008.001.08</MsgDefIdr>
+  <CreDt>2026-01-15T10:30:00Z</CreDt>
+  <PssblDplct>false</PssblDplct>
+</AppHdr>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
+  <FIToFICstmrCdtTrf>
+    <GrpHdr><MsgId>TEST-MSG-0008</MsgId><CreDtTm>2026-01-15T10:30:00Z</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>CLRG</SttlmMtd></SttlmInf></GrpHdr>
+    <CdtTrfTxInf>
+      <PmtId><EndToEndId>TEST-E2E-1</EndToEndId><UETR>00000000-0000-4000-8000-000000000001</UETR></PmtId>
+      <IntrBkSttlmAmt Ccy="USD">100.00</IntrBkSttlmAmt>
+      <IntrBkSttlmDt>2026-01-15</IntrBkSttlmDt>
+      <ChrgBr>NOPE</ChrgBr>
+      <Dbtr><Nm>Test Payer</Nm></Dbtr>
+      <DbtrAcct><Id><IBAN>XX00TEST000000000</IBAN></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>
+      <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt>
+      <Cdtr><Nm>Test Payee</Nm></Cdtr>
+      <CdtrAcct><Id><Othr><Id>000000000000</Id></Othr></Id></CdtrAcct>
+    </CdtTrfTxInf>
+  </FIToFICstmrCdtTrf>
+</Document>
+</Envelope>
