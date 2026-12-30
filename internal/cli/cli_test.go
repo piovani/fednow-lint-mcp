@@ -128,3 +128,55 @@ func TestWriteFailureExitsTwo(t *testing.T) {
 		}
 	}
 }
+
+func TestHelpAndVersionWithACommandDoNotPass(t *testing.T) {
+	for _, args := range [][]string{
+		{"validate", invalid, "-h"}, {"validate", "--help", invalid}, {"-help", "validate", invalid},
+		{"--version", "validate", invalid}, {"validate", invalid, "--version"},
+	} {
+		if code, stdout, stderr := run(t, args...); code != 2 || stdout != "" || stderr == "" {
+			t.Errorf("%v: code=%d stdout=%q stderr=%q", args, code, stdout, stderr)
+		}
+	}
+	for _, args := range [][]string{{"-h"}, {"--help"}} {
+		if code, _, _ := run(t, args...); code != 0 {
+			t.Errorf("%v: code = %d", args, code)
+		}
+	}
+}
+
+// inDir runs the rest of the test in a directory holding the named invalid messages.
+func inDir(t *testing.T, names ...string) {
+	t.Helper()
+	data, err := os.ReadFile(invalid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	for _, name := range names {
+		if err := os.WriteFile(name, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A shell glob expands to these names; none of them may act as a flag.
+func TestFileNamedLikeAFlagIsRefused(t *testing.T) {
+	for _, name := range []string{"--schemas=.l", "-schemas=.l", "--schemas", "--json", "-h"} {
+		t.Run(name, func(t *testing.T) {
+			inDir(t, name, "b.xml")
+			code, stdout, stderr := run(t, "validate", name, "b.xml")
+			if code != 2 || stdout != "" || !strings.Contains(stderr, "also a file") {
+				t.Errorf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+			}
+		})
+	}
+}
+
+func TestEverythingAfterDoubleDashIsAFile(t *testing.T) {
+	inDir(t, "-a.xml", "-b.xml", "--json")
+	code, stdout, stderr := run(t, "validate", "--", "-a.xml", "-b.xml", "--json")
+	if code != 1 || strings.Count(stdout, "ISO 20022 schema check: INVALID") != 3 {
+		t.Errorf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+}
