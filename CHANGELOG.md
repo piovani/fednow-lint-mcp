@@ -11,3 +11,6 @@ First version.
 - Binaries and the Docker image include the licenses of the software compiled into them.
 - XML that is not well-formed is rejected, including cases the Go XML decoder lets through.
 - Results stay small for hostile input: schemas are listed once, and long names and paths are shortened.
+- `--help` and `--version` cannot be combined with `validate`, and a file name cannot act as a flag.
+- A FIFO or other special file in the schema directory is rejected instead of blocking.
+- An MCP message over 16 MiB gets an error and the server keeps running.
