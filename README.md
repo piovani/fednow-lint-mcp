@@ -201,7 +201,7 @@ All tools are read-only.
 | Tool | Input | What it does |
 |---|---|---|
 | `validate_message` | `xml` (string) | Validates a message passed as text. |
-| `validate_file` | `path` (string) | The server reads the file (up to 2 MiB) and validates it. The content is not returned to the model. |
+| `validate_file` | `path` (string) | The server reads the file (up to 2 MiB) and validates it. Text and attribute values are not returned to the model; element and attribute names appear in issue paths. |
 | `list_schemas` | none | Lists the loaded schemas: message type, source (bundled or user), file, date. |
 
 Example prompts: "Validate the file /path/to/payment.xml with fednow-lint", or "Which schemas does fednow-lint
@@ -257,7 +257,7 @@ also the name of a file is refused, so that a glob such as `*` cannot turn a fil
 ## Docker
 
 ```sh
-docker build -t fednow-lint-mcp .
+docker build --build-arg VERSION=0.1.0 -t fednow-lint-mcp .  # VERSION is what --version prints
 docker run --rm -i --network none \
   -v /path/to/messages:/messages:ro \
   fednow-lint-mcp
@@ -282,7 +282,7 @@ In a client configuration, the command is `docker` and the arguments are:
   returns only the result (element paths, line numbers, issue descriptions).
 - `validate_file` cannot stop an assistant from opening the same file with its own file tools. Tell it not to, or
   restrict its access, when the file holds real data.
-- `validate_file` can be asked to read any file the server process can read; its content is not returned. Use the
+- `validate_file` can be asked to read any file the server process can read; its text and attribute values are not returned, but element and attribute names can be. Use the
   Docker mounts above if you want to restrict that.
 
 ## Development
@@ -292,5 +292,5 @@ contribute. Security reports: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md
 
 ## License
 
-[Apache-2.0](LICENSE). The license covers this software only, not the ISO 20022 schemas (see [NOTICE](internal/bundled/NOTICE)). Licenses of the software compiled into the
+[Apache-2.0](LICENSE). The license covers this software only, not the ISO 20022 schemas (see [NOTICE](https://github.com/piovani/fednow-lint-mcp/blob/main/internal/bundled/NOTICE)). Licenses of the software compiled into the
 binaries are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

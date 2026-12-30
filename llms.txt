@@ -4,9 +4,9 @@
 
 Key facts:
 
-- Tools, all read-only: `validate_message {xml}`, `validate_file {path}` (file content is not returned to the model), `list_schemas {}`.
+- Tools, all read-only: `validate_message {xml}`, `validate_file {path}` (text and attribute values are not returned to the model; element and attribute names appear in issue paths), `list_schemas {}`.
 - 25 schemas are built in (pacs, pain, camt, admi, head), downloaded from iso20022.org on 2026-12-30; no setup needed. `--schemas DIR` or `FEDNOW_LINT_SCHEMAS=DIR` optionally adds or replaces them by targetNamespace.
-- Result fields: `iso20022_valid`, `fednow_rules_checked` (always false), `message_types`, `envelope_checked`, `issues[]` (`code`, `path`, `line`, `message`), `truncated`, `schemas_updated_at`, `notice`.
+- Result fields: `iso20022_valid`, `fednow_rules_checked` (always false), `message_types`, `envelope_checked`, `issues[]` (`code`, `path`, `line`, `message`), `truncated`, `schemas_updated_at`, `schemas_used[]` (`message_type`, `source`), `schema_warnings[]`, `notice`.
 - Install: `go install github.com/piovani/fednow-lint-mcp/cmd/fednow-lint-mcp@latest`, release binaries, or `docker build`.
 - CLI: `fednow-lint-mcp validate [--json] FILE...`; exit 0 valid, 1 invalid, 2 usage or setup error.
 
