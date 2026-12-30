@@ -83,6 +83,10 @@ func (p *parser) prepare(data []byte) ([]byte, error) {
 	if !utf8.Valid(data) {
 		return nil, p.fail("document is not valid UTF-8")
 	}
+	if err := p.checkChars(data); err != nil {
+		return nil, err
+	}
+	p.line = 1
 	return data, nil
 }
 
@@ -111,6 +115,9 @@ func (p *parser) readTokens(data []byte) error {
 func (p *parser) handle(tok xml.Token, raw []byte, first bool) error {
 	switch t := tok.(type) {
 	case xml.StartElement:
+		if err := p.checkTag(raw); err != nil {
+			return err
+		}
 		return p.start(t)
 	case xml.EndElement:
 		return p.end(t)
@@ -119,15 +126,19 @@ func (p *parser) handle(tok xml.Token, raw []byte, first bool) error {
 	case xml.Directive:
 		return p.fail("DOCTYPE and other directives are not allowed")
 	case xml.ProcInst:
-		if strings.EqualFold(t.Target, "xml") && (!first || t.Target != "xml") {
-			return p.fail("XML declaration is only allowed at the start")
-		}
+		return p.checkInstruction(t.Target, raw, first)
 	}
 	return nil
 }
 
 func (p *parser) text(t xml.CharData, raw []byte) error {
 	if len(p.stack) > 0 {
+		// In a CDATA section "&#" is plain text, not a reference.
+		if !bytes.HasPrefix(raw, []byte("<![CDATA[")) {
+			if err := p.checkReferences(raw); err != nil {
+				return err
+			}
+		}
 		p.stack[len(p.stack)-1].text.Write(t)
 		return nil
 	}
