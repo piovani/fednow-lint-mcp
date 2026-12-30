@@ -156,7 +156,13 @@ func (e *Engine) Validate(ctx context.Context, data []byte) (Result, error) {
 		}
 		return Result{}, ErrNoSchemas
 	}
-	result := Result{MessageTypes: []string{}, Issues: []Issue{}, EnvelopeChecked: true, Notice: Notice}
+	result := Result{
+		MessageTypes: []string{}, Issues: []Issue{}, EnvelopeChecked: true, Notice: Notice,
+		SchemasUsed: []SchemaUse{}, SchemaWarnings: []string{},
+	}
+	for _, r := range e.rejected {
+		result.SchemaWarnings = append(result.SchemaWarnings, r.File+" was NOT applied: "+r.Error)
+	}
 	root, err := xmltree.Parse(data)
 	if err != nil {
 		result.EnvelopeChecked = false
@@ -206,7 +212,11 @@ func (e *Engine) check(result *Result, m located) {
 	result.MessageTypes = append(result.MessageTypes, messageType)
 	for _, info := range e.infos {
 		// RFC 3339 timestamps in UTC order as strings.
-		if info.MessageType == messageType && info.UpdatedAt > result.SchemasUpdatedAt {
+		if info.MessageType != messageType {
+			continue
+		}
+		result.SchemasUsed = append(result.SchemasUsed, SchemaUse{MessageType: messageType, Source: info.Source})
+		if info.UpdatedAt > result.SchemasUpdatedAt {
 			result.SchemasUpdatedAt = info.UpdatedAt
 		}
 	}

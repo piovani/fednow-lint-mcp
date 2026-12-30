@@ -40,8 +40,10 @@ The version list follows the message packages of the open source
 versions in its specifications on Swift MyStandards; **check yours against them**.
 
 The files were downloaded from [iso20022.org](https://www.iso20022.org/) on 2026-12-30, unmodified. The date and
-time of each one is in `internal/bundled/manifest.json`, is shown by `list_schemas`, and every result reports
-`schemas_updated_at`. See [NOTICE](internal/bundled/NOTICE) for their terms: they are not covered by this
+time of each one is in `internal/bundled/manifest.json` and is shown by `list_schemas`. A result for a message
+that was checked against a schema reports `schemas_updated_at` and, in `schemas_used`, whether it was a bundled
+or a user schema. A user file that failed to load is named in `schema_warnings`: the bundled schema, if any, was
+used instead. See [NOTICE](internal/bundled/NOTICE) for their terms: they are not covered by this
 project's Apache-2.0 license.
 
 ### Using other versions
@@ -223,6 +225,8 @@ A message whose version has no loaded schema:
     }
   ],
   "truncated": false,
+  "schemas_used": [],
+  "schema_warnings": [],
   "notice": "Checked against ISO 20022 XSD schemas only. FedNow-specific rules were NOT checked: a message that passes here can still be rejected by the FedNow Service. Not affiliated with or endorsed by the Federal Reserve."
 }
 ```

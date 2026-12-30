@@ -2,7 +2,9 @@ package validator
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +47,27 @@ func TestUserSchemaReplacesBundled(t *testing.T) {
 	}
 	if users != 4 {
 		t.Errorf("user schemas = %d, want 4", users)
+	}
+}
+
+func TestBrokenUserSchemaIsReportedInResults(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "pacs.008.001.08.xsd"), []byte("broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e, err := LoadWithBundled(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.Validate(context.Background(),
+		[]byte(`<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"/>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.SchemaWarnings) != 1 || !strings.Contains(result.SchemaWarnings[0], "pacs.008.001.08.xsd") {
+		t.Errorf("warnings = %v", result.SchemaWarnings)
+	}
+	if len(result.SchemasUsed) != 1 || result.SchemasUsed[0].Source != sourceBundled {
+		t.Errorf("used = %v", result.SchemasUsed)
 	}
 }

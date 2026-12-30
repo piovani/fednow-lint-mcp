@@ -25,14 +25,22 @@ type Issue struct {
 
 // Result is the outcome of validating one input.
 type Result struct {
-	ISO20022Valid      bool     `json:"iso20022_valid" jsonschema:"true when every message found matches its schema"`
-	FedNowRulesChecked bool     `json:"fednow_rules_checked" jsonschema:"always false in this version"`
-	MessageTypes       []string `json:"message_types" jsonschema:"for example pacs.008.001.08"`
-	EnvelopeChecked    bool     `json:"envelope_checked" jsonschema:"false when a wrapper around AppHdr/Document was skipped"`
-	Issues             []Issue  `json:"issues"`
-	Truncated          bool     `json:"truncated" jsonschema:"true when more issues exist than were returned"`
-	SchemasUpdatedAt   string   `json:"schemas_updated_at,omitempty" jsonschema:"newest date of the schemas used, UTC"`
-	Notice             string   `json:"notice"`
+	ISO20022Valid      bool        `json:"iso20022_valid" jsonschema:"true when every message found matches its schema"`
+	FedNowRulesChecked bool        `json:"fednow_rules_checked" jsonschema:"always false in this version"`
+	MessageTypes       []string    `json:"message_types" jsonschema:"for example pacs.008.001.08"`
+	EnvelopeChecked    bool        `json:"envelope_checked" jsonschema:"false when a wrapper around AppHdr/Document was skipped"`
+	Issues             []Issue     `json:"issues"`
+	Truncated          bool        `json:"truncated" jsonschema:"true when more issues exist than were returned"`
+	SchemasUpdatedAt   string      `json:"schemas_updated_at,omitempty" jsonschema:"newest date of the schemas used, UTC"`
+	SchemasUsed        []SchemaUse `json:"schemas_used" jsonschema:"which schema checked each message"`
+	SchemaWarnings     []string    `json:"schema_warnings" jsonschema:"user schema files that failed to load and were NOT applied"`
+	Notice             string      `json:"notice"`
+}
+
+// SchemaUse says which schema a message was checked against.
+type SchemaUse struct {
+	MessageType string `json:"message_type"`
+	Source      string `json:"source" jsonschema:"bundled or user"`
 }
 
 // SchemaInfo describes one XSD file. Error is set when the file could not be loaded,

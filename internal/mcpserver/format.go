@@ -15,6 +15,12 @@ func Normalize(r validator.Result) validator.Result {
 	if r.Issues == nil {
 		r.Issues = []validator.Issue{}
 	}
+	if r.SchemasUsed == nil {
+		r.SchemasUsed = []validator.SchemaUse{}
+	}
+	if r.SchemaWarnings == nil {
+		r.SchemaWarnings = []string{}
+	}
 	r.Notice = validator.Notice
 	return r
 }
@@ -27,6 +33,12 @@ func Text(r validator.Result) string {
 		status = "VALID"
 	}
 	fmt.Fprintf(&b, "ISO 20022 schema check: %s\n", status)
+	for _, w := range r.SchemaWarnings {
+		b.WriteString("WARNING: " + w + "\n")
+	}
+	for _, u := range r.SchemasUsed {
+		fmt.Fprintf(&b, "Checked %s with the %s schema.\n", u.MessageType, u.Source)
+	}
 	if len(r.MessageTypes) > 0 {
 		fmt.Fprintf(&b, "Message types: %s\n", strings.Join(r.MessageTypes, ", "))
 		if !r.EnvelopeChecked {

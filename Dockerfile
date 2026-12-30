@@ -16,5 +16,6 @@ COPY --from=build /out/fednow-lint-mcp /usr/local/bin/fednow-lint-mcp
 # Empty by default. Mount your XSD files here: -v /path/to/xsd:/schemas:ro
 COPY --from=build /out/schemas /schemas
 COPY LICENSE /LICENSE
+COPY internal/bundled/NOTICE /NOTICE
 ENV FEDNOW_LINT_SCHEMAS=/schemas
 ENTRYPOINT ["/usr/local/bin/fednow-lint-mcp"]

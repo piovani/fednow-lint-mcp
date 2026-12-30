@@ -4,7 +4,7 @@
 messages against ISO 20022 XSD schemas before sending them.
 
 **Architecture:** `xmltree` (safe parsing) → `xsd` (generic schema engine) → `validator` (facade) → `mcpserver`
-and `cmd`. Schemas are loaded at run time from a user directory.
+and `cmd`. The official schemas are built in; an optional user directory adds or replaces them.
 
 **Tech Stack:** Go 1.26+, `github.com/modelcontextprotocol/go-sdk` v1.9.1, stdio transport, `xmllint` as test oracle.
 
@@ -21,7 +21,7 @@ and `cmd`. Schemas are loaded at run time from a user directory.
 - DOCTYPE, entity tricks, huge or deeply nested input → `MALFORMED_XML`, no crash.
 - Right element names in the wrong namespace → rejected.
 - Envelope with several messages → each checked; one failure makes the result invalid.
-- No schemas configured → server still starts and lists tools; validating explains how to get schemas.
+- A user schema that fails to load is named in every result, so the bundled one is never used silently.
 - XSD construct the engine does not support → load fails loudly, never silently passes.
 
 ## Interfaces
@@ -31,7 +31,8 @@ and `cmd`. Schemas are loaded at run time from a user directory.
   `const MaxBytes = 2 << 20`, `const MaxDepth = 64`.
 - `xsd.Load(r io.Reader) (*xsd.Schema, error)`; `(*Schema).Namespace() string`;
   `(*Schema).Validate(root *xmltree.Node) []xsd.Violation`; `type Violation struct { Code, Path string; Line int; Message string }`.
-- `validator.Load(dir string) (*validator.Engine, error)` (empty dir string = no schemas), implements `Validator`.
+- `validator.Load(dir string) (*validator.Engine, error)` (user directory only), `validator.LoadWithBundled(dir)` (what the binary uses),
+  both implement `Validator`.
 - `mcpserver.New(v validator.Validator, version string) *mcp.Server`. Tools, all read-only:
   `validate_message {xml}`, `validate_file {path}` (content never reaches the model), `list_schemas {}`.
 - Binary `fednow-lint-mcp [--schemas DIR] [--version]`; env `FEDNOW_LINT_SCHEMAS`.
