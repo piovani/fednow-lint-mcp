@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/piovani/fednow-lint-mcp/internal/mcpserver"
@@ -18,6 +20,17 @@ import (
 
 // version is set with -ldflags "-X main.version=...".
 var version = "dev"
+
+// buildVersion falls back to the module version, which "go install ...@vX" records.
+func buildVersion() string {
+	if version != "dev" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return version
+}
 
 const (
 	exitOK      = 0
@@ -57,7 +70,7 @@ func run(ctx context.Context, args []string, stdin io.ReadCloser, stdout, stderr
 		_, _ = fmt.Fprintf(stderr, "%v\n%s", err, usage)
 		return exitError
 	case opts.version:
-		_, _ = fmt.Fprintln(stdout, version)
+		_, _ = fmt.Fprintln(stdout, buildVersion())
 		return exitOK
 	}
 
@@ -71,6 +84,11 @@ func run(ctx context.Context, args []string, stdin io.ReadCloser, stdout, stderr
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "cannot load schemas: %v\n", err)
 		return exitError
+	}
+	for _, s := range v.Schemas() {
+		if s.Error != "" {
+			_, _ = fmt.Fprintf(stderr, "warning: schema %s was not loaded: %s\n", s.File, s.Error)
+		}
 	}
 	if serving {
 		return serve(ctx, v, stdin, stdout, stderr)
@@ -109,7 +127,7 @@ func (nopWriteCloser) Close() error { return nil }
 
 func serve(ctx context.Context, v validator.Validator, stdin io.ReadCloser, stdout, stderr io.Writer) int {
 	t := &mcp.IOTransport{Reader: stdin, Writer: nopWriteCloser{stdout}}
-	if err := mcpserver.New(v, version).Run(ctx, t); err != nil {
+	if err := mcpserver.New(v, buildVersion()).Run(ctx, t); err != nil {
 		// The error is not printed: protocol errors can quote message content.
 		_, _ = fmt.Fprintln(stderr, "server stopped: connection error")
 		return exitError

@@ -93,8 +93,12 @@ func listText(schemas []validator.SchemaInfo) string {
 	if len(schemas) == 0 {
 		b.WriteString(NoSchemasHint + "\n")
 	} else {
-		fmt.Fprintf(&b, "%d schema(s) loaded:\n", len(schemas))
+		fmt.Fprintf(&b, "%d schema file(s):\n", len(schemas))
 		for _, s := range schemas {
+			if s.Error != "" {
+				fmt.Fprintf(&b, "- %s was REJECTED: %s\n", s.File, s.Error)
+				continue
+			}
 			fmt.Fprintf(&b, "- %s (%s, %s)\n", s.MessageType, s.Namespace, s.File)
 		}
 	}

@@ -28,13 +28,15 @@ var messageNamespace = regexp.MustCompile(`^urn:iso:std:iso:20022:tech:xsd:[a-z]
 
 // Engine validates messages against the schemas loaded from a directory. It is safe for concurrent use.
 type Engine struct {
-	schemas map[string]*xsd.Schema
-	infos   []SchemaInfo
+	schemas  map[string]*xsd.Schema
+	infos    []SchemaInfo
+	rejected []SchemaInfo
 }
 
 var _ Validator = (*Engine)(nil)
 
-// Load reads every .xsd file in dir. An empty dir string, or a directory without .xsd files,
+// Load reads every .xsd file in dir. A file that cannot be used is reported by Schemas
+// with its error, so that one bad file does not take the others down. An empty dir string, or a directory without .xsd files,
 // yields an engine without schemas.
 func Load(dir string) (*Engine, error) {
 	e := &Engine{schemas: map[string]*xsd.Schema{}, infos: []SchemaInfo{}}
@@ -50,7 +52,7 @@ func Load(dir string) (*Engine, error) {
 			continue
 		}
 		if err := e.add(filepath.Join(dir, entry.Name())); err != nil {
-			return nil, fmt.Errorf("schema %s: %w", entry.Name(), err)
+			e.rejected = append(e.rejected, SchemaInfo{File: entry.Name(), Error: err.Error()})
 		}
 	}
 	slices.SortFunc(e.infos, func(a, b SchemaInfo) int { return strings.Compare(a.MessageType, b.MessageType) })
@@ -83,8 +85,8 @@ func (e *Engine) add(path string) error {
 	return nil
 }
 
-// Schemas lists the loaded schemas ordered by message type.
-func (e *Engine) Schemas() []SchemaInfo { return slices.Clone(e.infos) }
+// Schemas lists the loaded schemas ordered by message type, followed by the rejected files.
+func (e *Engine) Schemas() []SchemaInfo { return append(slices.Clone(e.infos), e.rejected...) }
 
 // Validate checks every AppHdr and Document found in data. Problems in the message are
 // reported as issues; an error means validation could not run.
@@ -93,12 +95,22 @@ func (e *Engine) Validate(ctx context.Context, data []byte) (Result, error) {
 		return Result{}, err
 	}
 	if len(e.schemas) == 0 {
+		if len(e.rejected) > 0 {
+			return Result{}, fmt.Errorf("%w (%d .xsd file(s) failed to load, first: %s: %s)",
+				ErrNoSchemas, len(e.rejected), e.rejected[0].File, e.rejected[0].Error)
+		}
 		return Result{}, ErrNoSchemas
 	}
 	result := Result{MessageTypes: []string{}, Issues: []Issue{}, EnvelopeChecked: true, Notice: Notice}
 	root, err := xmltree.Parse(data)
 	if err != nil {
-		result.add(Issue{Code: CodeMalformedXML, Message: err.Error()})
+		result.EnvelopeChecked = false
+		issue := Issue{Code: CodeMalformedXML, Message: err.Error()}
+		var parseErr *xmltree.Error
+		if errors.As(err, &parseErr) {
+			issue.Line = parseErr.Line
+		}
+		result.add(issue)
 		return result, nil
 	}
 	found := findMessages(root, "", nil)
@@ -128,6 +140,9 @@ func (e *Engine) check(result *Result, m located) {
 		detail := "the element namespace is not an ISO 20022 message namespace"
 		if messageNamespace.MatchString(ns) {
 			detail = "no schema is loaded for " + strings.TrimPrefix(ns, namespacePrefix)
+			if len(e.rejected) > 0 {
+				detail += fmt.Sprintf(" (%d .xsd file(s) failed to load; see list_schemas)", len(e.rejected))
+			}
 		}
 		result.add(Issue{Code: CodeUnknownSchema, Path: path, Line: m.node.Line, Message: detail})
 		return

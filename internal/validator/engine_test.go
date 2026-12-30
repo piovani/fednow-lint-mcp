@@ -154,8 +154,24 @@ func TestLoadRejects(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if _, err := Load(dir); err == nil {
-				t.Error("Load succeeded")
+			good := schema(namespacePrefix + "good.001.001.01")
+			if err := os.WriteFile(filepath.Join(dir, "good.xsd"), []byte(good), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			e, err := Load(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var loaded, rejected int
+			for _, s := range e.Schemas() {
+				if s.Error != "" {
+					rejected++
+				} else {
+					loaded++
+				}
+			}
+			if rejected != 1 || loaded != len(files) && loaded != 1 {
+				t.Errorf("schemas = %+v", e.Schemas())
 			}
 		})
 	}
@@ -173,5 +189,30 @@ func TestIssuesAreCapped(t *testing.T) {
 	}
 	if len(result.Issues) != maxIssues || !result.Truncated || result.ISO20022Valid {
 		t.Errorf("issues=%d truncated=%v valid=%v", len(result.Issues), result.Truncated, result.ISO20022Valid)
+	}
+}
+
+func TestOnlyRejectedSchemas(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "broken.xsd"), []byte("nope"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.Validate(context.Background(), []byte("<a/>"))
+	if !errors.Is(err, ErrNoSchemas) || !strings.Contains(err.Error(), "broken.xsd") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestMalformedReportsLine(t *testing.T) {
+	result, err := loadTestEngine(t).Validate(context.Background(), []byte("<a>\n<b></a>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.ISO20022Valid || result.EnvelopeChecked || result.Issues[0].Line != 2 {
+		t.Errorf("result = %+v", result)
 	}
 }

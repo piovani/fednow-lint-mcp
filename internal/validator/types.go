@@ -34,11 +34,13 @@ type Result struct {
 	Notice             string   `json:"notice"`
 }
 
-// SchemaInfo describes one loaded XSD.
+// SchemaInfo describes one XSD file. Error is set when the file could not be loaded,
+// in which case nothing is validated against it.
 type SchemaInfo struct {
 	MessageType string `json:"message_type"`
 	Namespace   string `json:"namespace"`
 	File        string `json:"file"`
+	Error       string `json:"error,omitempty" jsonschema:"why the file was rejected"`
 }
 
 // Validator is what the MCP server and CLI depend on.

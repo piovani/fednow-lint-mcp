@@ -1,6 +1,4 @@
-# fednow-lint-mcp v0.1 Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development.
+# Design
 
 **Goal:** A local MCP server that lets a bank developer, using any MCP-capable AI, check FedNow integration
 messages against ISO 20022 XSD schemas before sending them.
@@ -10,8 +8,6 @@ and `cmd`. Schemas are loaded at run time from a user directory.
 
 **Tech Stack:** Go 1.26+, `github.com/modelcontextprotocol/go-sdk` v1.9.1, stdio transport, `xmllint` as test oracle.
 
-**Spec:** this file (decisions agreed in conversation).
-
 ## Global Constraints
 - ISO 20022 schema validation only. No FedNow rules. Every result carries `validator.Notice`.
 - No XSD from iso20022.org, SWIFT, Moov or the Federal Reserve is committed (redistribution is restricted). Test schemas are written for this repo.
@@ -19,16 +15,15 @@ and `cmd`. Schemas are loaded at run time from a user directory.
 - No network calls. Message content is never logged; issue messages never echo values from the message.
 - Money or numbers are never converted to `float64` for checks.
 - Only `go-sdk` and its dependencies; standard library otherwise. No CGO.
-- Commits: English, one imperative line, no trailers or AI attribution, never on `main`.
 
-## Review Focus
+## Behaviour that must hold
 - DOCTYPE, entity tricks, huge or deeply nested input → `MALFORMED_XML`, no crash.
 - Right element names in the wrong namespace → rejected.
 - Envelope with several messages → each checked; one failure makes the result invalid.
 - No schemas configured → server still starts and lists tools; validating explains how to get schemas.
 - XSD construct the engine does not support → load fails loudly, never silently passes.
 
-## Interfaces (frozen)
+## Interfaces
 - `internal/validator/types.go`: `Validator`, `Result`, `Issue`, `SchemaInfo`, codes, `Notice`.
 - `xmltree.Parse(data []byte) (*xmltree.Node, error)`;
   `type Node struct { Name xml.Name; Attr []xml.Attr; Children []*Node; Text string; Line int }`.
@@ -40,13 +35,3 @@ and `cmd`. Schemas are loaded at run time from a user directory.
   `validate_message {xml}`, `validate_file {path}` (content never reaches the model), `list_schemas {}`.
 - Binary `fednow-lint-mcp [--schemas DIR] [--version]`; env `FEDNOW_LINT_SCHEMAS`.
   `fednow-lint-mcp validate FILE...` for CI use: exit 0 valid, 1 invalid, 2 usage or setup error.
-
-## Tasks
-- [ ] 0. Scaffold and contracts (lead)
-- [ ] 1. `xmltree` + `xsd` engine (subagent A) — `internal/xmltree`, `internal/xsd`
-- [ ] 2. MCP server and CLI (subagent B) — `internal/mcpserver`, `cmd/`
-- [ ] 3. Synthetic schemas and cases (subagent C) — `testdata/schemas/*.xsd`, `testdata/cases/{valid,invalid}/*.xml`, verified with `xmllint`
-- [ ] 4. CI, Docker, docs, Glama files (subagent D) — `.github/`, `Dockerfile`, `README.md`, `docs/`, `llms.txt`, `AGENTS.md`, `glama.json`
-- [ ] 5. `validator` facade and integration, differential test against `xmllint`, stdio end-to-end test (lead)
-- [ ] 6. Verify against official schemas supplied by the maintainer (blocked until downloaded)
-- [ ] 7. Pull request, merge, tag, public repository, Glama submission

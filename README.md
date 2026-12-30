@@ -36,7 +36,8 @@ you: it validates against whatever schemas you give it.
 
 Put the `.xsd` files in one directory (subdirectories are not read). File names do not matter: each schema is
 identified by its `targetNamespace`, for example `urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08`. Two files
-with the same namespace are an error.
+with the same namespace are not both loaded. A file that cannot be loaded is listed with its error by
+`list_schemas`; the other files still work.
 
 Point the server at the directory with `--schemas DIR` or `FEDNOW_LINT_SCHEMAS=DIR`. Without schemas the server
 still starts and lists its tools, and tells you how to add them.
