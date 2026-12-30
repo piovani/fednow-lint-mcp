@@ -153,3 +153,24 @@ func TestMalformedMessageNamesTheLineOnce(t *testing.T) {
 		t.Errorf("issue = %+v", issue)
 	}
 }
+
+// The path of a wrapper must not be built and kept for every message inside it.
+func TestManyMessagesInADeepEnvelopeDoNotEachCopyItsPath(t *testing.T) {
+	s := service(t)
+	allocated := func(depth int) int64 {
+		name := strings.Repeat("W", 64)
+		doc := []byte(`<w xmlns:p="` + pacs008 + `">` + strings.Repeat("<"+name+">", depth) +
+			strings.Repeat("<p:Document/>", 100_000) + strings.Repeat("</"+name+">", depth) + "</w>")
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		if _, err := s.Validate(context.Background(), doc); err != nil {
+			t.Fatal(err)
+		}
+		runtime.ReadMemStats(&after)
+		return int64(after.TotalAlloc - before.TotalAlloc)
+	}
+	// One path per message would cost about 400 MB more for the deep document.
+	if extra := allocated(59) - allocated(0); extra > 100<<20 {
+		t.Errorf("the envelope depth cost %d MB", extra>>20)
+	}
+}

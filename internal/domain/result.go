@@ -45,7 +45,7 @@ type Result struct {
 	Issues             []Issue     `json:"issues"`
 	Truncated          bool        `json:"truncated" jsonschema:"true when more issues exist than were returned"`
 	SchemasUpdatedAt   string      `json:"schemas_updated_at,omitempty" jsonschema:"newest date of the schemas used, UTC"`
-	SchemasUsed        []SchemaUse `json:"schemas_used" jsonschema:"which schema checked each message"`
+	SchemasUsed        []SchemaUse `json:"schemas_used" jsonschema:"the schemas the messages were checked against, each listed once"`
 	SchemaWarnings     []string    `json:"schema_warnings" jsonschema:"user schema files that failed to load and were NOT applied"`
 	Notice             string      `json:"notice"`
 }
@@ -66,10 +66,17 @@ func (r Result) Normalized() Result {
 	return r
 }
 
+// Full reports whether no more issues fit, and marks the result as truncated if so.
+// Call it only when there is an issue to add.
+func (r *Result) Full() bool {
+	full := len(r.Issues) >= MaxIssues
+	r.Truncated = r.Truncated || full
+	return full
+}
+
 // AddIssue records an issue, or marks the result as truncated when it is full.
 func (r *Result) AddIssue(issue Issue) {
-	if len(r.Issues) >= MaxIssues {
-		r.Truncated = true
+	if r.Full() {
 		return
 	}
 	issue.Path = shortenPath(issue.Path)

@@ -49,7 +49,7 @@ func (s *Service) Validate(ctx context.Context, data []byte) (domain.Result, err
 	if err != nil {
 		return unreadable(result, malformed(err)), nil
 	}
-	messages := findMessages(root)
+	messages := findMessages(root, nil, nil)
 	if len(messages) == 0 {
 		return unreadable(result, domain.Issue{Code: domain.CodeNoMessage, Message: "no AppHdr or Document element found"}), nil
 	}
@@ -71,12 +71,17 @@ func (s *Service) check(result *domain.Result, m message) {
 	ns := m.node.Name.Space
 	found, ok := s.catalog.entries[ns]
 	if !ok {
-		result.AddIssue(s.unknownSchema(m))
+		if !result.Full() {
+			result.AddIssue(s.unknownSchema(m))
+		}
 		return
 	}
 	result.AddMessage(found.info)
 	for _, v := range found.schema.Validate(m.node) {
-		result.AddIssue(domain.Issue{Code: v.Code, Path: m.parent + v.Path, Line: v.Line, Message: v.Message})
+		if result.Full() {
+			return
+		}
+		result.AddIssue(domain.Issue{Code: v.Code, Path: m.wrapper.path() + v.Path, Line: v.Line, Message: v.Message})
 	}
 }
 

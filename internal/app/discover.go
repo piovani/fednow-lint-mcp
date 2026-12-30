@@ -1,45 +1,48 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/piovani/fednow-lint-mcp/internal/domain"
 	"github.com/piovani/fednow-lint-mcp/internal/xmltree"
 )
 
-// message is an AppHdr or Document element and the path of whatever wraps it.
-type message struct {
-	node   *xmltree.Node
-	parent string
+// wrapper is one element around the messages. Messages share their wrappers, so that
+// the path of an envelope is only built for the issues that are reported.
+type wrapper struct {
+	parent *wrapper
+	name   string
 }
 
-func (m message) path() string { return m.parent + "/" + domain.Shorten(m.node.Name.Local) }
-
-// findMessages returns the outermost AppHdr and Document elements.
-func findMessages(root *xmltree.Node) []message {
-	var found []message
-	var wrappers []string
-	var walk func(n *xmltree.Node)
-	walk = func(n *xmltree.Node) {
-		if n.Name.Local == "AppHdr" || n.Name.Local == "Document" {
-			found = append(found, message{n, joinPath(wrappers)})
-			return
-		}
-		wrappers = append(wrappers, domain.Shorten(n.Name.Local))
-		for _, child := range n.Children {
-			walk(child)
-		}
-		wrappers = wrappers[:len(wrappers)-1]
+func (w *wrapper) path() string {
+	var names []string
+	for ; w != nil; w = w.parent {
+		names = append(names, w.name)
 	}
-	walk(root)
-	return found
-}
-
-// joinPath is only called for messages: joining the path of every element would be
-// quadratic in the size of a document with long names.
-func joinPath(segments []string) string {
-	if len(segments) == 0 {
+	slices.Reverse(names)
+	if len(names) == 0 {
 		return ""
 	}
-	return "/" + strings.Join(segments, "/")
+	return "/" + strings.Join(names, "/")
+}
+
+// message is an AppHdr or Document element and whatever wraps it.
+type message struct {
+	node    *xmltree.Node
+	wrapper *wrapper
+}
+
+func (m message) path() string { return m.wrapper.path() + "/" + domain.Shorten(m.node.Name.Local) }
+
+// findMessages returns the outermost AppHdr and Document elements.
+func findMessages(n *xmltree.Node, around *wrapper, found []message) []message {
+	if n.Name.Local == "AppHdr" || n.Name.Local == "Document" {
+		return append(found, message{n, around})
+	}
+	inside := &wrapper{around, domain.Shorten(n.Name.Local)}
+	for _, child := range n.Children {
+		found = findMessages(child, inside, found)
+	}
+	return found
 }
