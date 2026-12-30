@@ -3,7 +3,7 @@ module github.com/piovani/fednow-lint-mcp
 go 1.26.0
 
 require (
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
