@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26", "1.27"]
+    env:
+      # Do not let the go command download a newer toolchain than the one under test.
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+      - name: Install xmllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-utils
+          xmllint --version
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+      - run: go tool cover -func=coverage.out | tail -n 1
+      - name: Smoke test the binary
+        run: |
+          go build -o "$RUNNER_TEMP/fednow-lint-mcp" ./cmd/fednow-lint-mcp
+          scripts/smoke.sh "$RUNNER_TEMP/fednow-lint-mcp"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+          check-latest: true
+      - run: go mod tidy -diff
+      - uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16.0
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: golang/govulncheck-action@v1
+        with:
+          go-version-input: "1.27"
+          check-latest: true
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build -t fednow-lint-mcp:ci .
+      - name: Smoke test with the bundled schemas
+        run: scripts/smoke.sh docker run --rm -i --network none fednow-lint-mcp:ci
+      - name: Validate a synthetic message inside the image
+        run: >
+          docker run --rm --network none -v "$PWD/testdata:/testdata:ro"
+          fednow-lint-mcp:ci --schemas /testdata/schemas
+          validate /testdata/cases/valid/pacs008.xml

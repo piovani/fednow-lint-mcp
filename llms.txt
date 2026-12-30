@@ -1,0 +1,22 @@
+# fednow-lint-mcp
+
+> Local MCP server (stdio) that validates FedNow integration messages in ISO 20022 XML (pacs.008, pacs.002, pacs.004, head.001) against the official ISO 20022 XSD schemas, which are built in. ISO 20022 schema validation only: FedNow rules are NOT checked, it is not certification, and it is not affiliated with the Federal Reserve, Swift or ISO.
+
+Key facts:
+
+- Tools, all read-only: `validate_message {xml}`, `validate_file {path}` (file content is not returned to the model), `list_schemas {}`.
+- 25 schemas are built in (pacs, pain, camt, admi, head), downloaded from iso20022.org on 2026-12-30; no setup needed. `--schemas DIR` or `FEDNOW_LINT_SCHEMAS=DIR` optionally adds or replaces them by targetNamespace.
+- Result fields: `iso20022_valid`, `fednow_rules_checked` (always false), `message_types`, `envelope_checked`, `issues[]` (`code`, `path`, `line`, `message`), `truncated`, `schemas_updated_at`, `notice`.
+- Install: `go install github.com/piovani/fednow-lint-mcp/cmd/fednow-lint-mcp@latest`, release binaries, or `docker build`.
+- CLI: `fednow-lint-mcp validate [--json] FILE...`; exit 0 valid, 1 invalid, 2 usage or setup error.
+
+## Docs
+
+- [README](https://github.com/piovani/fednow-lint-mcp/blob/main/README.md): limitations, schemas, install, client setup, tools, privacy
+- [AGENTS.md](https://github.com/piovani/fednow-lint-mcp/blob/main/AGENTS.md): code map and commands
+- [SECURITY.md](https://github.com/piovani/fednow-lint-mcp/blob/main/SECURITY.md): reporting vulnerabilities
+
+## Optional
+
+- [CONTRIBUTING.md](https://github.com/piovani/fednow-lint-mcp/blob/main/CONTRIBUTING.md)
+- [CHANGELOG.md](https://github.com/piovani/fednow-lint-mcp/blob/main/CHANGELOG.md)

@@ -1,0 +1,12 @@
+# Build output
+/fednow-lint-mcp
+/fednow-lint-mcp.exe
+/dist/
+coverage.out
+
+# Your own XSD files and messages: never commit them
+/schemas/
+/messages/
+
+.env
+.DS_Store

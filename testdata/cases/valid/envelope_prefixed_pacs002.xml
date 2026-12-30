@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<env:Envelope xmlns:env="urn:example:envelope" xmlns:h="urn:iso:std:iso:20022:tech:xsd:head.001.001.02" xmlns:s="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.10">
+<h:AppHdr>
+  <h:Fr><h:FIId><h:FinInstnId><h:ClrSysMmbId><h:MmbId>000000000</h:MmbId></h:ClrSysMmbId></h:FinInstnId></h:FIId></h:Fr>
+  <h:To><h:OrgId><h:Nm>Test Receiver</h:Nm></h:OrgId></h:To>
+  <h:BizMsgIdr>TEST-BIZ-0001</h:BizMsgIdr>
+  <h:MsgDefIdr>pacs.002.001.10</h:MsgDefIdr>
+  <h:CreDt>2026-01-15T10:30:00Z</h:CreDt>
+  <h:PssblDplct>false</h:PssblDplct>
+</h:AppHdr>
+<s:Document>
+  <s:FIToFIPmtStsRpt>
+    <s:GrpHdr><s:MsgId>TEST-MSG-0002</s:MsgId><s:CreDtTm>2026-01-15T10:31:00-05:00</s:CreDtTm></s:GrpHdr>
+    <s:TxInfAndSts>
+      <s:OrgnlEndToEndId>TEST-E2E-1</s:OrgnlEndToEndId>
+      <s:TxSts>RJCT</s:TxSts>
+      <s:StsRsnInf><s:Rsn><s:Cd>AC00</s:Cd></s:Rsn><s:AddtlInf>Synthetic rejection</s:AddtlInf></s:StsRsnInf>
+    </s:TxInfAndSts>
+  </s:FIToFIPmtStsRpt>
+</s:Document>
+</env:Envelope>

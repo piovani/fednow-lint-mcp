@@ -1,0 +1,26 @@
+The files in xsd/ are ISO 20022 message schemas, unmodified, as published on https://www.iso20022.org/.
+This is not the official ISO 20022 site or distribution; the sole source of up-to-date materials and
+information on ISO 20022 message standards and Repository is https://www.iso20022.org/.
+
+Intellectual property rights in the schemas remain with the organisations that contributed them to the
+ISO 20022 Repository. The submitting organisation of each one, as listed in the ISO 20022 message catalogue:
+
+  SWIFT              camt.026, camt.028, camt.029, camt.055, camt.056, camt.060, pacs.002, pacs.004,
+                     pacs.008, pacs.009
+  SWIFT and EPC      pacs.028
+  CBI                pain.013, pain.014 (CBI Standards)
+  CLS                admi.002, admi.004, admi.011
+  4CBs and SWIFT     admi.006, admi.007
+  ISTH               camt.052, camt.054
+  ISO 20022 TSG      head.001
+
+They are redistributed free of charge under the ISO 20022 Intellectual Property Rights Policy, under which
+contributing organisations grant third parties a non-exclusive, royalty-free license to use the published
+information, and under the policies that SWIFT and CBI publish there:
+  https://www.iso20022.org/intellectual-property-rights
+  https://www.iso20022.org/sites/default/files/documents/D7/SWIFTStandards_LIC_OUT_V5_.pdf
+  https://www.iso20022.org/sites/default/files/documents/D7/IPR_CBI_20200205.pdf
+
+They may not be sold, and may not be modified while still being presented as the standard. The pain.013 and
+pain.014 schemas are CBI Standards: their source must be quoted and they must not be modified.
+The Apache-2.0 license of this project does not apply to any of them.

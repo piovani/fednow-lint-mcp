@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
+  <FIToFICstmrCdtTrf>
+    <GrpHdr><MsgId>TEST-MSG-0008</MsgId><CreDtTm>2026-01-15T10:30:00Z</CreDtTm><NbOfTxs>3</NbOfTxs><SttlmInf><SttlmMtd>CLRG</SttlmMtd></SttlmInf></GrpHdr>
+    <CdtTrfTxInf>
+      <PmtId><EndToEndId>EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE</EndToEndId><UETR>00000000-0000-4000-8000-000000000001</UETR></PmtId>
+      <IntrBkSttlmAmt Ccy="USD">1234567890123.45678</IntrBkSttlmAmt>
+      <IntrBkSttlmDt>2026-01-15</IntrBkSttlmDt>
+      <ChrgBr>SLEV</ChrgBr>
+      <Dbtr><Nm>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</Nm></Dbtr>
+      <DbtrAcct><Id><IBAN>XX00TEST000000000</IBAN></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>
+      <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt>
+      <Cdtr><Nm>Test Payee</Nm></Cdtr>
+      <CdtrAcct><Id><Othr><Id>000000000000</Id></Othr></Id></CdtrAcct>
+    </CdtTrfTxInf>
+    <CdtTrfTxInf>
+      <PmtId><EndToEndId>TEST-E2E-2</EndToEndId><UETR>00000000-0000-4000-8000-000000000002</UETR></PmtId>
+      <IntrBkSttlmAmt Ccy="USD">0</IntrBkSttlmAmt>
+      <IntrBkSttlmDt>2026-01-15</IntrBkSttlmDt>
+      <ChrgBr>SLEV</ChrgBr>
+      <Dbtr><Nm>Test Payer</Nm></Dbtr>
+      <DbtrAcct><Id><Othr><Id>000000000001</Id></Othr></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>
+      <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt>
+      <Cdtr><Nm>Test Payee</Nm></Cdtr>
+      <CdtrAcct><Id><Othr><Id>000000000000</Id></Othr></Id></CdtrAcct>
+    </CdtTrfTxInf>
+    <CdtTrfTxInf>
+      <PmtId><EndToEndId>TEST-E2E-3</EndToEndId><UETR>00000000-0000-4000-8000-000000000003</UETR></PmtId>
+      <IntrBkSttlmAmt Ccy="USD">100.00</IntrBkSttlmAmt>
+      <IntrBkSttlmDt>2026-01-15</IntrBkSttlmDt>
+      <ChrgBr>SLEV</ChrgBr>
+      <Dbtr><Nm>Test Payer</Nm></Dbtr>
+      <DbtrAcct><Id><IBAN>XX00TEST000000000</IBAN></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>
+      <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>000000000</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt>
+      <Cdtr><Nm>Test Payee</Nm></Cdtr>
+      <CdtrAcct><Id><Othr><Id>000000000000</Id></Othr></Id></CdtrAcct>
+      <RmtInf><Ustrd>Synthetic invoice one</Ustrd><Ustrd>Synthetic invoice two</Ustrd></RmtInf>
+      <SplmtryData><Envlp><x:Note xmlns:x="urn:example:note" kind="test">Synthetic <x:b>extra</x:b></x:Note></Envlp></SplmtryData>
+    </CdtTrfTxInf>
+  </FIToFICstmrCdtTrf>
+</Document>

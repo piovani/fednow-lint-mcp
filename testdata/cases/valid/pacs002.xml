@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.10">
+  <FIToFIPmtStsRpt>
+    <GrpHdr><MsgId>TEST-MSG-0002</MsgId><CreDtTm>2026-01-15T10:31:00-05:00</CreDtTm></GrpHdr>
+    <TxInfAndSts>
+      <OrgnlEndToEndId>TEST-E2E-1</OrgnlEndToEndId>
+      <TxSts>RJCT</TxSts>
+      <StsRsnInf><Rsn><Cd>AC00</Cd></Rsn><AddtlInf>Synthetic rejection</AddtlInf></StsRsnInf>
+    </TxInfAndSts>
+  </FIToFIPmtStsRpt>
+</Document>

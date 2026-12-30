@@ -1,0 +1,2 @@
+# keep the published bytes, the manifest records their hashes
+internal/bundled/xsd/*.xsd -text

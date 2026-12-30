@@ -1,0 +1,80 @@
+<!-- Simplified synthetic test schema for pacs.004.001.10, written for this repository.
+     This is NOT the official ISO 20022 schema. Do not use it outside tests. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.10"
+           targetNamespace="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.10" elementFormDefault="qualified">
+  <xs:element name="Document" type="DocumentType"/>
+  <xs:complexType name="DocumentType">
+    <xs:sequence>
+      <xs:element name="PmtRtr" type="PaymentReturn"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PaymentReturn">
+    <xs:sequence>
+      <xs:element name="GrpHdr" type="GroupHeader"/>
+      <xs:element name="TxInf" type="ReturnTransaction" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="GroupHeader">
+    <xs:sequence>
+      <xs:element name="MsgId" type="Max35Text"/>
+      <xs:element name="CreDtTm" type="xs:dateTime"/>
+      <xs:element name="NbOfTxs" type="TxCount"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ReturnTransaction">
+    <xs:sequence>
+      <xs:element name="RtrId" type="Max35Text"/>
+      <xs:element name="OrgnlEndToEndId" type="Max35Text"/>
+      <xs:element name="RtrdIntrBkSttlmAmt" type="Amount"/>
+      <xs:element name="IntrBkSttlmDt" type="xs:date" minOccurs="0"/>
+      <xs:element name="RtrRsnInf" type="ReturnReason"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ReturnReason">
+    <xs:sequence>
+      <xs:element name="Rsn" type="ReasonChoice"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ReasonChoice">
+    <xs:choice>
+      <xs:element name="Cd" type="ReasonCode"/>
+      <xs:element name="Prtry" type="Max35Text"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:simpleType name="ReasonCode">
+    <xs:restriction base="xs:string">
+      <xs:length value="4"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="AmountValue">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="5"/>
+      <xs:totalDigits value="18"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CurrencyCode">
+    <xs:restriction base="xs:string">
+      <xs:length value="3"/>
+      <xs:pattern value="[A-Z]{3}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Amount">
+    <xs:simpleContent>
+      <xs:extension base="AmountValue">
+        <xs:attribute name="Ccy" type="CurrencyCode" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="Max35Text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="35"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TxCount">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{1,15}"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

@@ -1,0 +1,7 @@
+# Allow list: nothing else (schemas, messages, history) reaches the build context.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!LICENSE
