@@ -4,8 +4,6 @@ package cli
 
 import (
 	"context"
-	"errors"
-	"flag"
 	"fmt"
 	"io"
 
@@ -43,12 +41,12 @@ type Program struct {
 func (p Program) Run(ctx context.Context, args []string) int {
 	opts, err := parse(args, p.SchemaDir)
 	switch {
-	case errors.Is(err, flag.ErrHelp):
-		p.complain(usage)
-		return exitOK
 	case err != nil:
 		p.complain(fmt.Sprintf("%v\n%s", err, usage))
 		return exitError
+	case opts.help:
+		p.complain(usage)
+		return exitOK
 	case opts.version:
 		_, _ = fmt.Fprintln(p.Stdout, p.Version)
 		return exitOK

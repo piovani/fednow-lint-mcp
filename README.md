@@ -20,6 +20,7 @@ Read this before relying on a result.
 - The XSD engine covers the constructs it was written for. A schema that uses anything else fails to load with an
   error; it is not silently ignored.
 - Input is limited to 2 MiB and 64 levels of nesting. Documents with a DOCTYPE, or that are not well-formed XML 1.0, are rejected.
+- The MCP server ignores a JSON-RPC message over 16 MiB and answers it with an error.
 
 ## 1. Schemas
 
@@ -248,6 +249,10 @@ fednow-lint-mcp --version
 | 0 | All files are valid against their schemas. |
 | 1 | At least one file is invalid. |
 | 2 | Usage or setup error: bad arguments, unusable schema directory, unreadable file. |
+
+`--help` and `--version` cannot be combined with `validate`. After `validate`, an argument that starts with `-` and is
+also the name of a file is refused, so that a glob such as `*` cannot turn a file name into a flag. Everything after
+`--` is a file name, so `validate -- *` is the safe form for directories you do not control.
 
 ## Docker
 

@@ -3,6 +3,7 @@
 package schemasource
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -37,15 +38,19 @@ func Directory(catalog *app.Catalog, dir string) error {
 }
 
 func addFile(catalog *app.Catalog, path string) error {
+	// Stat before opening: opening a FIFO would block.
+	stat, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if !stat.Mode().IsRegular() {
+		return errors.New("not a regular file")
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	stat, err := f.Stat()
-	if err != nil {
-		return err
-	}
 	return add(catalog, f, domain.SchemaInfo{
 		File:      filepath.Base(path),
 		Source:    domain.SourceUser,
