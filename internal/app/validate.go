@@ -49,7 +49,7 @@ func (s *Service) Validate(ctx context.Context, data []byte) (domain.Result, err
 	if err != nil {
 		return unreadable(result, malformed(err)), nil
 	}
-	messages := findMessages(root, "", nil)
+	messages := findMessages(root)
 	if len(messages) == 0 {
 		return unreadable(result, domain.Issue{Code: domain.CodeNoMessage, Message: "no AppHdr or Document element found"}), nil
 	}
@@ -112,7 +112,7 @@ func malformed(err error) domain.Issue {
 	issue := domain.Issue{Code: domain.CodeMalformedXML, Message: err.Error()}
 	var parseErr *xmltree.Error
 	if errors.As(err, &parseErr) {
-		issue.Line = parseErr.Line
+		issue.Line, issue.Message = parseErr.Line, parseErr.Msg
 	}
 	return issue
 }

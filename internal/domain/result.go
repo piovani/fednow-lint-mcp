@@ -2,7 +2,10 @@
 // It depends only on the standard library and does no input or output.
 package domain
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // Notice is attached to every result so no caller mistakes it for FedNow certification.
 const Notice = "Checked against ISO 20022 XSD schemas only. FedNow-specific rules were NOT checked: " +
@@ -69,13 +72,18 @@ func (r *Result) AddIssue(issue Issue) {
 		r.Truncated = true
 		return
 	}
+	issue.Path = shortenPath(issue.Path)
 	r.Issues = append(r.Issues, issue)
 }
 
-// AddMessage records that a message was checked against the given schema.
+// AddMessage records that a message was checked against the given schema. Each
+// schema is listed once, however many messages it checked.
 func (r *Result) AddMessage(schema SchemaInfo) {
-	r.MessageTypes = append(r.MessageTypes, schema.MessageType)
-	r.SchemasUsed = append(r.SchemasUsed, SchemaUse{MessageType: schema.MessageType, Source: schema.Source})
+	use := SchemaUse{MessageType: schema.MessageType, Source: schema.Source}
+	if !slices.Contains(r.SchemasUsed, use) {
+		r.MessageTypes = append(r.MessageTypes, schema.MessageType)
+		r.SchemasUsed = append(r.SchemasUsed, use)
+	}
 	// RFC 3339 timestamps in UTC order as strings.
 	r.SchemasUpdatedAt = slices.Max([]string{r.SchemasUpdatedAt, schema.UpdatedAt})
 }
@@ -83,6 +91,24 @@ func (r *Result) AddMessage(schema SchemaInfo) {
 // WarnRejected records a schema file that was not applied.
 func (r *Result) WarnRejected(schema SchemaInfo) {
 	r.SchemaWarnings = append(r.SchemaWarnings, schema.File+" was NOT applied: "+schema.Error)
+}
+
+// Shorten cuts a name taken from the input, so that a result stays small.
+func Shorten(s string) string {
+	const limit = 64
+	if len(s) <= limit {
+		return s
+	}
+	return strings.ToValidUTF8(s[:limit], "") + "..."
+}
+
+// shortenPath keeps the end of a long path, which is what locates the problem.
+func shortenPath(path string) string {
+	const limit = 512
+	if len(path) <= limit {
+		return path
+	}
+	return "..." + strings.ToValidUTF8(path[len(path)-limit:], "")
 }
 
 func notNil[T any](list []T) []T {
