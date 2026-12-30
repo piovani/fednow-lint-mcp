@@ -86,18 +86,7 @@ func (p *regexParser) expression() error {
 func (p *regexParser) atom() error {
 	switch r := p.next(); r {
 	case '(':
-		if p.depth++; p.depth > maxGroups {
-			return errors.New("groups nested too deeply")
-		}
-		p.out.WriteString("(?:")
-		if err := p.expression(); err != nil {
-			return err
-		}
-		if p.next() != ')' {
-			return errors.New("unbalanced parenthesis")
-		}
-		p.depth--
-		p.out.WriteByte(')')
+		return p.group()
 	case '.':
 		p.out.WriteString(`[^\n\r]`)
 	case '[':
@@ -120,6 +109,23 @@ func (p *regexParser) atom() error {
 	return nil
 }
 
+// group translates a parenthesised expression; the "(" is already consumed.
+func (p *regexParser) group() error {
+	if p.depth++; p.depth > maxGroups {
+		return errors.New("groups nested too deeply")
+	}
+	p.out.WriteString("(?:")
+	if err := p.expression(); err != nil {
+		return err
+	}
+	if p.next() != ')' {
+		return errors.New("unbalanced parenthesis")
+	}
+	p.depth--
+	p.out.WriteByte(')')
+	return nil
+}
+
 func (p *regexParser) number() (int, error) {
 	start := p.pos
 	for p.peek() >= '0' && p.peek() <= '9' {
@@ -134,28 +140,34 @@ func (p *regexParser) quantifier() error {
 		p.out.WriteRune(p.next())
 	case '{':
 		p.next()
-		bad := errors.New("malformed quantifier")
-		low, err := p.number()
-		if err != nil {
-			return bad
-		}
-		q := "{" + strconv.Itoa(low)
-		if p.peek() == ',' {
-			p.next()
-			q += ","
-			if p.peek() != '}' {
-				high, err := p.number()
-				if err != nil {
-					return bad
-				}
-				q += strconv.Itoa(high)
-			}
-		}
-		if p.next() != '}' {
-			return bad
-		}
-		p.out.WriteString(q + "}")
+		return p.repetition()
 	}
+	return nil
+}
+
+// repetition translates {n}, {n,} or {n,m}; the "{" is already consumed.
+func (p *regexParser) repetition() error {
+	bad := errors.New("malformed quantifier")
+	low, err := p.number()
+	if err != nil {
+		return bad
+	}
+	q := "{" + strconv.Itoa(low)
+	if p.peek() == ',' {
+		p.next()
+		q += ","
+		if p.peek() != '}' {
+			high, err := p.number()
+			if err != nil {
+				return bad
+			}
+			q += strconv.Itoa(high)
+		}
+	}
+	if p.next() != '}' {
+		return bad
+	}
+	p.out.WriteString(q + "}")
 	return nil
 }
 
@@ -214,8 +226,8 @@ func (p *regexParser) class() error {
 		p.out.WriteByte('^')
 	}
 	for first := true; ; first = false {
-		r := p.next()
-		switch r {
+		var err error
+		switch r := p.next(); r {
 		case -1:
 			return errors.New("unterminated character class")
 		case ']':
@@ -227,45 +239,74 @@ func (p *regexParser) class() error {
 		case '[':
 			return errors.New("unescaped [ in character class")
 		case '-':
-			if p.peek() == '[' {
-				return errors.New("character class subtraction is not supported")
-			}
-			if !first && p.peek() != ']' {
-				return errors.New("misplaced - in character class")
-			}
-			p.literal(r)
-			continue
-		case '\\':
-			single, set, err := p.escape()
-			if err != nil {
-				return err
-			}
-			if set != "" {
-				p.out.WriteString(set)
-				continue
-			}
-			r = single
+			err = p.classHyphen(first)
+		default:
+			err = p.classMember(r)
 		}
-		p.literal(r)
-		if p.peek() != '-' || p.pos+1 >= len(p.src) || p.src[p.pos+1] == ']' || p.src[p.pos+1] == '[' {
-			continue
+		if err != nil {
+			return err
 		}
-		p.next()
-		end := p.next()
-		if end == '\\' {
-			single, set, err := p.escape()
-			if err != nil {
-				return err
-			}
-			if set != "" {
-				return errors.New("class escape used as a range end")
-			}
-			end = single
-		}
-		if end < r {
-			return errors.New("reversed character range")
-		}
-		p.out.WriteByte('-')
-		p.literal(end)
 	}
+}
+
+// classHyphen accepts a literal "-", which may only open or close a class.
+func (p *regexParser) classHyphen(first bool) error {
+	if p.peek() == '[' {
+		return errors.New("character class subtraction is not supported")
+	}
+	if !first && p.peek() != ']' {
+		return errors.New("misplaced - in character class")
+	}
+	p.literal('-')
+	return nil
+}
+
+// classMember translates one character, escape or range of a class.
+func (p *regexParser) classMember(r rune) error {
+	if r == '\\' {
+		single, set, err := p.escape()
+		if err != nil {
+			return err
+		}
+		if set != "" {
+			p.out.WriteString(set)
+			return nil
+		}
+		r = single
+	}
+	p.literal(r)
+	if !p.startsRange() {
+		return nil
+	}
+	p.next()
+	return p.rangeEnd(r)
+}
+
+// startsRange reports whether a "-" follows that joins two characters.
+func (p *regexParser) startsRange() bool {
+	if p.peek() != '-' || p.pos+1 >= len(p.src) {
+		return false
+	}
+	after := p.src[p.pos+1]
+	return after != ']' && after != '['
+}
+
+func (p *regexParser) rangeEnd(low rune) error {
+	end := p.next()
+	if end == '\\' {
+		single, set, err := p.escape()
+		if err != nil {
+			return err
+		}
+		if set != "" {
+			return errors.New("class escape used as a range end")
+		}
+		end = single
+	}
+	if end < low {
+		return errors.New("reversed character range")
+	}
+	p.out.WriteByte('-')
+	p.literal(end)
+	return nil
 }
