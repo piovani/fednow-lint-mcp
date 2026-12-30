@@ -75,7 +75,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t fednow-lint-mcp:ci .
-      - name: Smoke test without schemas
+      - name: Smoke test with the bundled schemas
         run: scripts/smoke.sh docker run --rm -i --network none fednow-lint-mcp:ci
       - name: Validate a synthetic message inside the image
         run: >

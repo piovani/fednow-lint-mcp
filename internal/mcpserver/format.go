@@ -46,6 +46,9 @@ func Text(r validator.Result) string {
 	if r.Truncated {
 		b.WriteString("More issues exist than are listed here.\n")
 	}
+	if r.SchemasUpdatedAt != "" {
+		b.WriteString("Schemas last updated: " + r.SchemasUpdatedAt + "\n")
+	}
 	b.WriteString(validator.Notice)
 	return b.String()
 }

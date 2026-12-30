@@ -99,7 +99,7 @@ func listText(schemas []validator.SchemaInfo) string {
 				fmt.Fprintf(&b, "- %s was REJECTED: %s\n", s.File, s.Error)
 				continue
 			}
-			fmt.Fprintf(&b, "- %s (%s, %s)\n", s.MessageType, s.Namespace, s.File)
+			fmt.Fprintf(&b, "- %s (%s, %s, updated %s)\n", s.MessageType, s.Source, s.File, s.UpdatedAt)
 		}
 	}
 	b.WriteString(validator.Notice)

@@ -5,8 +5,8 @@ Manual steps for the maintainer. Order matters: public repository, then release,
 ## 1. Before making the repository public
 
 - Confirm CI is green on `main`.
-- Confirm no official XSD files or real messages are in the history: `git log --all --name-only | grep -i '\.xsd'`
-  must list only `testdata/schemas/`, and those must be the synthetic ones.
+- Confirm the only XSD files in the history are the synthetic ones in `testdata/schemas/` and the unmodified ISO
+  20022 ones in `internal/bundled/xsd/`, and that no real message was committed.
 
 ## 2. GitHub
 
@@ -42,7 +42,7 @@ Sources: [MCP FAQ](https://glama.ai/mcp/faq),
    build steps, CMD arguments, environment variables schema and placeholder parameters. Glama uses this form for
    its build; do not assume it reads the repository `Dockerfile`.
    - The server must start with no arguments, no secrets and no schemas. Mark no variable as required.
-   - `FEDNOW_LINT_SCHEMAS` is optional. Do not upload official XSD files to Glama.
+   - `FEDNOW_LINT_SCHEMAS` is optional. The schemas are built into the binary; nothing needs uploading.
 5. Click **Deploy** and wait for the build test to succeed: it builds the image and starts the server.
 6. Click **Make Release** (or **Create Release**), enter `0.1.0` and a changelog, then
    **Create & Publish Release**. A Glama release is separate from the GitHub release.

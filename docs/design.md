@@ -10,7 +10,8 @@ and `cmd`. Schemas are loaded at run time from a user directory.
 
 ## Global Constraints
 - ISO 20022 schema validation only. No FedNow rules. Every result carries `validator.Notice`.
-- No XSD from iso20022.org, SWIFT, Moov or the Federal Reserve is committed (redistribution is restricted). Test schemas are written for this repo.
+- The official ISO 20022 schemas are embedded unmodified, with download date and hash (`internal/bundled`), under the
+  ISO 20022 IPR policy and the SWIFTStandards license. Nothing from MyStandards, Moov or the Federal Reserve.
 - Works with any MCP client: stdio, plain JSON Schema inputs, text and structured output, no vendor features.
 - No network calls. Message content is never logged; issue messages never echo values from the message.
 - Money or numbers are never converted to `float64` for checks.

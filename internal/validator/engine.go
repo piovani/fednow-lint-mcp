@@ -1,15 +1,19 @@
 package validator
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/piovani/fednow-lint-mcp/internal/bundled"
 	"github.com/piovani/fednow-lint-mcp/internal/xmltree"
 	"github.com/piovani/fednow-lint-mcp/internal/xsd"
 )
@@ -35,37 +39,90 @@ type Engine struct {
 
 var _ Validator = (*Engine)(nil)
 
-// Load reads every .xsd file in dir. A file that cannot be used is reported by Schemas
-// with its error, so that one bad file does not take the others down. An empty dir string, or a directory without .xsd files,
-// yields an engine without schemas.
+const (
+	sourceBundled = "bundled"
+	sourceUser    = "user"
+)
+
+// Load reads every .xsd file in dir and nothing else. An empty dir string, or a directory
+// without .xsd files, yields an engine without schemas. A file that cannot be used is reported
+// by Schemas with its error, so that one bad file does not take the others down.
 func Load(dir string) (*Engine, error) {
-	e := &Engine{schemas: map[string]*xsd.Schema{}, infos: []SchemaInfo{}}
+	e := newEngine()
+	if err := e.addDir(dir); err != nil {
+		return nil, err
+	}
+	e.sort()
+	return e, nil
+}
+
+// LoadWithBundled loads the schemas shipped with the binary, after those in dir, which may be
+// empty. A file in dir replaces the bundled schema for the same message version.
+func LoadWithBundled(dir string) (*Engine, error) {
+	e := newEngine()
+	if err := e.addDir(dir); err != nil {
+		return nil, err
+	}
+	shipped, err := bundled.Schemas()
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range shipped {
+		if _, ok := e.schemas[namespacePrefix+strings.TrimSuffix(s.File, ".xsd")]; ok {
+			continue
+		}
+		info := SchemaInfo{File: s.File, Source: sourceBundled, UpdatedAt: s.DownloadedAt}
+		if err := e.add(bytes.NewReader(s.Data), info); err != nil {
+			return nil, fmt.Errorf("bundled schema %s: %w", s.File, err)
+		}
+	}
+	e.sort()
+	return e, nil
+}
+
+func newEngine() *Engine {
+	return &Engine{schemas: map[string]*xsd.Schema{}, infos: []SchemaInfo{}}
+}
+
+func (e *Engine) sort() {
+	slices.SortFunc(e.infos, func(a, b SchemaInfo) int { return strings.Compare(a.MessageType, b.MessageType) })
+}
+
+func (e *Engine) addDir(dir string) error {
 	if dir == "" {
-		return e, nil
+		return nil
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("read schema directory: %w", err)
+		return fmt.Errorf("read schema directory: %w", err)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".xsd") {
 			continue
 		}
-		if err := e.add(filepath.Join(dir, entry.Name())); err != nil {
-			e.rejected = append(e.rejected, SchemaInfo{File: entry.Name(), Error: err.Error()})
+		if err := e.addFile(filepath.Join(dir, entry.Name())); err != nil {
+			e.rejected = append(e.rejected, SchemaInfo{File: entry.Name(), Source: sourceUser, Error: err.Error()})
 		}
 	}
-	slices.SortFunc(e.infos, func(a, b SchemaInfo) int { return strings.Compare(a.MessageType, b.MessageType) })
-	return e, nil
+	return nil
 }
 
-func (e *Engine) add(path string) error {
+func (e *Engine) addFile(path string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	schema, err := xsd.Load(f)
+	stat, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	info := SchemaInfo{File: filepath.Base(path), Source: sourceUser, UpdatedAt: stat.ModTime().UTC().Format(time.RFC3339)}
+	return e.add(f, info)
+}
+
+func (e *Engine) add(r io.Reader, info SchemaInfo) error {
+	schema, err := xsd.Load(r)
 	if err != nil {
 		return err
 	}
@@ -77,11 +134,9 @@ func (e *Engine) add(path string) error {
 		return fmt.Errorf("a schema for %s is already loaded", ns)
 	}
 	e.schemas[ns] = schema
-	e.infos = append(e.infos, SchemaInfo{
-		MessageType: strings.TrimPrefix(ns, namespacePrefix),
-		Namespace:   ns,
-		File:        filepath.Base(path),
-	})
+	info.MessageType = strings.TrimPrefix(ns, namespacePrefix)
+	info.Namespace = ns
+	e.infos = append(e.infos, info)
 	return nil
 }
 
@@ -147,7 +202,14 @@ func (e *Engine) check(result *Result, m located) {
 		result.add(Issue{Code: CodeUnknownSchema, Path: path, Line: m.node.Line, Message: detail})
 		return
 	}
-	result.MessageTypes = append(result.MessageTypes, strings.TrimPrefix(ns, namespacePrefix))
+	messageType := strings.TrimPrefix(ns, namespacePrefix)
+	result.MessageTypes = append(result.MessageTypes, messageType)
+	for _, info := range e.infos {
+		// RFC 3339 timestamps in UTC order as strings.
+		if info.MessageType == messageType && info.UpdatedAt > result.SchemasUpdatedAt {
+			result.SchemasUpdatedAt = info.UpdatedAt
+		}
+	}
 	for _, v := range schema.Validate(m.node) {
 		result.add(Issue{Code: v.Code, Path: m.parent + v.Path, Line: v.Line, Message: v.Message})
 	}

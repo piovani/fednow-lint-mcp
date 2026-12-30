@@ -5,6 +5,6 @@
 First version.
 
 - MCP server over stdio with the read-only tools `validate_message`, `validate_file` and `list_schemas`.
-- ISO 20022 XSD validation against user-supplied schemas. FedNow rules are not checked.
+- ISO 20022 XSD validation against 25 bundled official schemas, or your own. FedNow rules are not checked.
 - `validate` command for scripts and CI.
 - Release binaries for macOS, Linux and Windows (amd64, arm64) and a Dockerfile.

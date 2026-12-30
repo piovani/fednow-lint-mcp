@@ -1,14 +1,14 @@
 # fednow-lint-mcp
 
-> Local MCP server (stdio) that validates FedNow integration messages in ISO 20022 XML (pacs.008, pacs.002, pacs.004, head.001) against XSD schemas supplied by the user. ISO 20022 schema validation only: FedNow rules are NOT checked, it is not certification, and it is not affiliated with the Federal Reserve, Swift or ISO.
+> Local MCP server (stdio) that validates FedNow integration messages in ISO 20022 XML (pacs.008, pacs.002, pacs.004, head.001) against the official ISO 20022 XSD schemas, which are built in. ISO 20022 schema validation only: FedNow rules are NOT checked, it is not certification, and it is not affiliated with the Federal Reserve, Swift or ISO.
 
 Key facts:
 
 - Tools, all read-only: `validate_message {xml}`, `validate_file {path}` (file content is not returned to the model), `list_schemas {}`.
-- No XSD files are included. The user downloads them (iso20022.org or Swift MyStandards) into one directory and passes `--schemas DIR` or `FEDNOW_LINT_SCHEMAS=DIR`. Schemas are identified by targetNamespace.
-- Result fields: `iso20022_valid`, `fednow_rules_checked` (always false), `message_types`, `envelope_checked`, `issues[]` (`code`, `path`, `line`, `message`), `truncated`, `notice`.
+- 25 schemas are built in (pacs, pain, camt, admi, head), downloaded from iso20022.org on 2026-12-30; no setup needed. `--schemas DIR` or `FEDNOW_LINT_SCHEMAS=DIR` optionally adds or replaces them by targetNamespace.
+- Result fields: `iso20022_valid`, `fednow_rules_checked` (always false), `message_types`, `envelope_checked`, `issues[]` (`code`, `path`, `line`, `message`), `truncated`, `schemas_updated_at`, `notice`.
 - Install: `go install github.com/piovani/fednow-lint-mcp/cmd/fednow-lint-mcp@latest`, release binaries, or `docker build`.
-- CLI: `fednow-lint-mcp --schemas DIR validate [--json] FILE...`; exit 0 valid, 1 invalid, 2 usage or setup error.
+- CLI: `fednow-lint-mcp validate [--json] FILE...`; exit 0 valid, 1 invalid, 2 usage or setup error.
 
 ## Docs
 

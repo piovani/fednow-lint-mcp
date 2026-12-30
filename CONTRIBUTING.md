@@ -5,8 +5,8 @@ Issues and pull requests are welcome.
 ## Before you open an issue
 
 - Do not attach real payment data or customer information. Reproduce with synthetic values.
-- Do not attach XSD files from iso20022.org, Swift or others; their redistribution is restricted. Name the message
-  type and version, or reproduce with a small schema you wrote yourself.
+- Do not attach usage-guideline schemas from Swift MyStandards or the Federal Reserve. Name the message type and
+  version, or reproduce with a small schema you wrote yourself. Bundled schemas must stay unmodified.
 
 ## Scope
 

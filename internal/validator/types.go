@@ -31,6 +31,7 @@ type Result struct {
 	EnvelopeChecked    bool     `json:"envelope_checked" jsonschema:"false when a wrapper around AppHdr/Document was skipped"`
 	Issues             []Issue  `json:"issues"`
 	Truncated          bool     `json:"truncated" jsonschema:"true when more issues exist than were returned"`
+	SchemasUpdatedAt   string   `json:"schemas_updated_at,omitempty" jsonschema:"newest date of the schemas used, UTC"`
 	Notice             string   `json:"notice"`
 }
 
@@ -40,6 +41,8 @@ type SchemaInfo struct {
 	MessageType string `json:"message_type"`
 	Namespace   string `json:"namespace"`
 	File        string `json:"file"`
+	Source      string `json:"source" jsonschema:"bundled (shipped with the server) or user"`
+	UpdatedAt   string `json:"updated_at,omitempty" jsonschema:"when the file was downloaded or last modified, UTC"`
 	Error       string `json:"error,omitempty" jsonschema:"why the file was rejected"`
 }
 
