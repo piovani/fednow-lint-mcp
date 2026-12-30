@@ -54,7 +54,7 @@ jobs:
               CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
                 -ldflags "-s -w -X main.version=${version}" \
                 -o "dist/$name/$bin" ./cmd/fednow-lint-mcp
-              cp LICENSE README.md internal/bundled/NOTICE "dist/$name/"
+              cp LICENSE THIRD_PARTY_LICENSES README.md internal/bundled/NOTICE "dist/$name/"
               if [ "$os" = windows ]; then
                 (cd dist && zip -qr "$name.zip" "$name")
               else
