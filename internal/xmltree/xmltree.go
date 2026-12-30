@@ -64,6 +64,18 @@ func (p *parser) fail(msg string) error { return &Error{Line: p.line, Msg: msg} 
 // XML 1.0 is accepted. The returned error is always an *Error.
 func Parse(data []byte) (*Node, error) {
 	p := &parser{ns: map[string][]string{"xml": {xmlURI}}, line: 1}
+	data, err := p.prepare(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.readTokens(data); err != nil {
+		return nil, err
+	}
+	return p.finish()
+}
+
+// prepare applies the limits on the raw input and drops a byte order mark.
+func (p *parser) prepare(data []byte) ([]byte, error) {
 	if len(data) > MaxBytes {
 		return nil, p.fail("document is too large")
 	}
@@ -71,6 +83,10 @@ func Parse(data []byte) (*Node, error) {
 	if !utf8.Valid(data) {
 		return nil, p.fail("document is not valid UTF-8")
 	}
+	return data, nil
+}
+
+func (p *parser) readTokens(data []byte) error {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	for {
 		p.line, _ = d.InputPos()
@@ -78,35 +94,51 @@ func Parse(data []byte) (*Node, error) {
 		// RawToken: Token silently keeps undeclared prefixes as namespaces.
 		tok, err := d.RawToken()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
 			// The decoder's message can quote the document, so drop it.
 			p.line, _ = d.InputPos()
-			return nil, p.fail("malformed XML")
+			return p.fail("malformed XML")
 		}
-		switch t := tok.(type) {
-		case xml.StartElement:
-			err = p.start(t)
-		case xml.EndElement:
-			err = p.end(t)
-		case xml.CharData:
-			if len(p.stack) > 0 {
-				p.stack[len(p.stack)-1].text.Write(t)
-			} else if len(bytes.Trim(data[start:d.InputOffset()], " \t\r\n")) > 0 {
-				err = p.fail("content outside the root element")
-			}
-		case xml.Directive:
-			err = p.fail("DOCTYPE and other directives are not allowed")
-		case xml.ProcInst:
-			if strings.EqualFold(t.Target, "xml") && (start != 0 || t.Target != "xml") {
-				err = p.fail("XML declaration is only allowed at the start")
-			}
-		}
-		if err != nil {
-			return nil, err
+		if err := p.handle(tok, data[start:d.InputOffset()], start == 0); err != nil {
+			return err
 		}
 	}
+}
+
+// handle adds one token to the tree. raw is its source text.
+func (p *parser) handle(tok xml.Token, raw []byte, first bool) error {
+	switch t := tok.(type) {
+	case xml.StartElement:
+		return p.start(t)
+	case xml.EndElement:
+		return p.end(t)
+	case xml.CharData:
+		return p.text(t, raw)
+	case xml.Directive:
+		return p.fail("DOCTYPE and other directives are not allowed")
+	case xml.ProcInst:
+		if strings.EqualFold(t.Target, "xml") && (!first || t.Target != "xml") {
+			return p.fail("XML declaration is only allowed at the start")
+		}
+	}
+	return nil
+}
+
+func (p *parser) text(t xml.CharData, raw []byte) error {
+	if len(p.stack) > 0 {
+		p.stack[len(p.stack)-1].text.Write(t)
+		return nil
+	}
+	if len(bytes.Trim(raw, " \t\r\n")) > 0 {
+		return p.fail("content outside the root element")
+	}
+	return nil
+}
+
+// finish returns the tree once every element has been closed.
+func (p *parser) finish() (*Node, error) {
 	if len(p.stack) > 0 {
 		return nil, p.fail("unexpected end of document")
 	}
@@ -162,27 +194,10 @@ func (p *parser) start(t xml.StartElement) error {
 		return p.fail("elements are nested too deeply")
 	}
 	f := &frame{node: &Node{Line: p.line}, raw: t.Name}
-	// Declarations apply to the whole tag, so bind them first.
 	seen := make(map[xml.Name]bool, len(t.Attr))
-	for _, a := range t.Attr {
-		var prefix string
-		switch {
-		case a.Name.Space == "xmlns":
-			if !validLocal(a.Name.Local) {
-				return p.fail("invalid name")
-			}
-			prefix = a.Name.Local
-		case a.Name.Space == "" && a.Name.Local == "xmlns":
-		default:
-			continue
-		}
-		if seen[a.Name] {
-			return p.fail("duplicate attribute")
-		}
-		seen[a.Name] = true
-		if err := p.declare(f, prefix, a.Value); err != nil {
-			return err
-		}
+	// Declarations apply to the whole tag, so bind them first.
+	if err := p.bindNamespaces(f, t.Attr, seen); err != nil {
+		return err
 	}
 	if t.Name.Space == "xmlns" {
 		return p.fail("reserved namespace prefix")
@@ -192,10 +207,50 @@ func (p *parser) start(t xml.StartElement) error {
 		return err
 	}
 	f.node.Name = name
-	for i, a := range t.Attr {
-		if a.Name.Space == "xmlns" || (a.Name.Space == "" && a.Name.Local == "xmlns") {
+	if err := p.resolveAttributes(t.Attr, seen); err != nil {
+		return err
+	}
+	if len(t.Attr) > 0 {
+		f.node.Attr = t.Attr
+	}
+	p.push(f)
+	return nil
+}
+
+func isDeclaration(n xml.Name) bool {
+	return n.Space == "xmlns" || (n.Space == "" && n.Local == "xmlns")
+}
+
+func (p *parser) bindNamespaces(f *frame, attrs []xml.Attr, seen map[xml.Name]bool) error {
+	for _, a := range attrs {
+		if !isDeclaration(a.Name) {
 			continue
 		}
+		var prefix string
+		if a.Name.Space == "xmlns" {
+			if !validLocal(a.Name.Local) {
+				return p.fail("invalid name")
+			}
+			prefix = a.Name.Local
+		}
+		if seen[a.Name] {
+			return p.fail("duplicate attribute")
+		}
+		seen[a.Name] = true
+		if err := p.declare(f, prefix, a.Value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// resolveAttributes replaces prefixes by namespaces in the names of attrs.
+func (p *parser) resolveAttributes(attrs []xml.Attr, seen map[xml.Name]bool) error {
+	for i, a := range attrs {
+		if isDeclaration(a.Name) {
+			continue
+		}
+		var err error
 		if a.Name.Space == "" {
 			if !validLocal(a.Name.Local) {
 				return p.fail("invalid name")
@@ -207,11 +262,13 @@ func (p *parser) start(t xml.StartElement) error {
 			return p.fail("duplicate attribute")
 		}
 		seen[a.Name] = true
-		t.Attr[i] = a
+		attrs[i] = a
 	}
-	if len(t.Attr) > 0 {
-		f.node.Attr = t.Attr
-	}
+	return nil
+}
+
+// push attaches the element to its parent and makes it the current one.
+func (p *parser) push(f *frame) {
 	if len(p.stack) == 0 {
 		p.root = f.node
 	} else {
@@ -219,7 +276,6 @@ func (p *parser) start(t xml.StartElement) error {
 		parent.Children = append(parent.Children, f.node)
 	}
 	p.stack = append(p.stack, f)
-	return nil
 }
 
 func (p *parser) end(t xml.EndElement) error {

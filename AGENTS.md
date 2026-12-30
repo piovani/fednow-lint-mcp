@@ -6,9 +6,15 @@ Local MCP server that checks ISO 20022 XML messages against bundled or user-supp
 
 | Path | Contents |
 |---|---|
-| `cmd/fednow-lint-mcp` | Binary: flags, `validate` command, stdio server start |
-| `internal/mcpserver` | MCP tools `validate_message`, `validate_file`, `list_schemas`; text rendering |
-| `internal/validator` | Facade: schema loading, message discovery, `Result` and `Issue` types |
+| `cmd/fednow-lint-mcp` | Composition root: version, environment and the schema loader |
+| `internal/domain` | `Result`, `Issue`, `SchemaInfo`, codes, `Notice`; standard library only |
+| `internal/app` | Validation use case, message discovery, schema catalog, `Validator` interface |
+| `internal/schemasource` | Fills the catalog from the user directory and the bundled schemas |
+| `internal/validator` | Facade: `Load`, `LoadWithBundled` and aliases of the domain types |
+| `internal/cli` | Flags, `validate` command, stdio server start |
+| `internal/mcpserver` | MCP tools `validate_message`, `validate_file`, `list_schemas` |
+| `internal/report` | Text rendering of results and schema lists, shared by CLI and MCP |
+| `internal/messagefile` | Reads a message file with its limits |
 | `internal/xsd` | Schema engine |
 | `internal/bundled` | Embedded official schemas, `manifest.json` (dates, hashes), `NOTICE` |
 | `internal/xmltree` | Safe XML parsing with size and depth limits |
@@ -16,7 +22,8 @@ Local MCP server that checks ISO 20022 XML messages against bundled or user-supp
 | `scripts/smoke.sh` | stdio smoke test for a binary or a Docker image |
 | `docs/publishing.md` | Release and directory submission steps |
 
-Data flow: `xmltree` -> `xsd` -> `validator` -> `mcpserver` and `cmd`.
+Dependencies point inwards: `cli` and `mcpserver` -> `app` -> `domain`. `app` also uses the two pure
+libraries `xsd` and `xmltree`. `domain` and `app` must not import adapters, file access or the MCP SDK.
 
 ## Commands
 
