@@ -19,7 +19,7 @@ Read this before relying on a result.
   (`"envelope_checked": false`).
 - The XSD engine covers the constructs it was written for. A schema that uses anything else fails to load with an
   error; it is not silently ignored.
-- Input is limited to 2 MiB and 64 levels of nesting. Documents with a DOCTYPE are rejected.
+- Input is limited to 2 MiB and 64 levels of nesting. Documents with a DOCTYPE, or that are not well-formed XML 1.0, are rejected.
 
 ## 1. Schemas
 
@@ -232,7 +232,7 @@ A message whose version has no loaded schema:
 ```
 
 `path`, `line` and `code` locate the problem. At most 100 issues are returned; `truncated` is true when there are
-more. Codes include `MALFORMED_XML`, `NO_MESSAGE`, `UNKNOWN_SCHEMA` and schema violation codes from the XSD
+more. Each schema appears once in `message_types` and `schemas_used`, and long names in `path` are shortened. Codes include `MALFORMED_XML`, `NO_MESSAGE`, `UNKNOWN_SCHEMA` and schema violation codes from the XSD
 engine.
 
 ## Command line
@@ -287,4 +287,5 @@ contribute. Security reports: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md
 
 ## License
 
-[Apache-2.0](LICENSE). The license covers this software only, not the ISO 20022 schemas (see [NOTICE](internal/bundled/NOTICE)).
+[Apache-2.0](LICENSE). The license covers this software only, not the ISO 20022 schemas (see [NOTICE](internal/bundled/NOTICE)). Licenses of the software compiled into the
+binaries are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
