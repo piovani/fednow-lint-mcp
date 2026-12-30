@@ -1,7 +1,8 @@
-// Package validator checks ISO 20022 XML messages against user-supplied XSD schemas.
-package validator
+// Package domain holds what the validator talks about: results, issues and schemas.
+// It depends only on the standard library and does no input or output.
+package domain
 
-import "context"
+import "slices"
 
 // Notice is attached to every result so no caller mistakes it for FedNow certification.
 const Notice = "Checked against ISO 20022 XSD schemas only. FedNow-specific rules were NOT checked: " +
@@ -15,12 +16,21 @@ const (
 	CodeUnknownSchema = "UNKNOWN_SCHEMA" // no loaded schema for the namespace
 )
 
+// MaxIssues is how many issues a result lists before it is marked as truncated.
+const MaxIssues = 100
+
 // Issue is one problem found in a message.
 type Issue struct {
 	Code    string `json:"code" jsonschema:"stable machine-readable code"`
 	Path    string `json:"path,omitempty" jsonschema:"slash-separated element path"`
 	Line    int    `json:"line,omitempty" jsonschema:"1-based line in the input"`
 	Message string `json:"message" jsonschema:"what is wrong"`
+}
+
+// SchemaUse says which schema a message was checked against.
+type SchemaUse struct {
+	MessageType string `json:"message_type"`
+	Source      string `json:"source" jsonschema:"bundled or user"`
 }
 
 // Result is the outcome of validating one input.
@@ -37,25 +47,47 @@ type Result struct {
 	Notice             string      `json:"notice"`
 }
 
-// SchemaUse says which schema a message was checked against.
-type SchemaUse struct {
-	MessageType string `json:"message_type"`
-	Source      string `json:"source" jsonschema:"bundled or user"`
+// NewResult returns an empty result. EnvelopeChecked starts true and is cleared
+// by whatever finds that part of the input was not checked.
+func NewResult() Result {
+	return Result{EnvelopeChecked: true}.Normalized()
 }
 
-// SchemaInfo describes one XSD file. Error is set when the file could not be loaded,
-// in which case nothing is validated against it.
-type SchemaInfo struct {
-	MessageType string `json:"message_type"`
-	Namespace   string `json:"namespace"`
-	File        string `json:"file"`
-	Source      string `json:"source" jsonschema:"bundled (shipped with the server) or user"`
-	UpdatedAt   string `json:"updated_at,omitempty" jsonschema:"when the file was downloaded or last modified, UTC"`
-	Error       string `json:"error,omitempty" jsonschema:"why the file was rejected"`
+// Normalized returns a copy whose empty lists serialize as [] and that carries the notice.
+func (r Result) Normalized() Result {
+	r.MessageTypes = notNil(r.MessageTypes)
+	r.Issues = notNil(r.Issues)
+	r.SchemasUsed = notNil(r.SchemasUsed)
+	r.SchemaWarnings = notNil(r.SchemaWarnings)
+	r.Notice = Notice
+	return r
 }
 
-// Validator is what the MCP server and CLI depend on.
-type Validator interface {
-	Validate(ctx context.Context, xml []byte) (Result, error)
-	Schemas() []SchemaInfo
+// AddIssue records an issue, or marks the result as truncated when it is full.
+func (r *Result) AddIssue(issue Issue) {
+	if len(r.Issues) >= MaxIssues {
+		r.Truncated = true
+		return
+	}
+	r.Issues = append(r.Issues, issue)
+}
+
+// AddMessage records that a message was checked against the given schema.
+func (r *Result) AddMessage(schema SchemaInfo) {
+	r.MessageTypes = append(r.MessageTypes, schema.MessageType)
+	r.SchemasUsed = append(r.SchemasUsed, SchemaUse{MessageType: schema.MessageType, Source: schema.Source})
+	// RFC 3339 timestamps in UTC order as strings.
+	r.SchemasUpdatedAt = slices.Max([]string{r.SchemasUpdatedAt, schema.UpdatedAt})
+}
+
+// WarnRejected records a schema file that was not applied.
+func (r *Result) WarnRejected(schema SchemaInfo) {
+	r.SchemaWarnings = append(r.SchemaWarnings, schema.File+" was NOT applied: "+schema.Error)
+}
+
+func notNil[T any](list []T) []T {
+	if list == nil {
+		return []T{}
+	}
+	return list
 }
